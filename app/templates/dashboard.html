@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Resumen</h1>
+  <span class="muted">Periodo actual: {{ period }}</span>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="label">Tomas activas</div>
+    <div class="value">{{ stats.active_connections }}</div>
+  </div>
+  <div class="stat ok">
+    <div class="label">Cobrado este mes</div>
+    <div class="value">{{ stats.collected_this_month | money }}</div>
+  </div>
+  <div class="stat danger">
+    <div class="label">Adeudo total</div>
+    <div class="value">{{ stats.total_debt | money }}</div>
+  </div>
+  <div class="stat danger">
+    <div class="label">Tomas con adeudo</div>
+    <div class="value">{{ stats.connections_with_debt }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Lecturas pendientes ({{ period }})</div>
+    <div class="value">{{ stats.pending_readings }}</div>
+  </div>
+</div>
+{% endblock %}

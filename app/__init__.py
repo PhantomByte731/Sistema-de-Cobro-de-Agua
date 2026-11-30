@@ -5,7 +5,7 @@ from decimal import Decimal
 from dotenv import load_dotenv
 from flask import Flask, g, render_template
 
-from . import db
+from . import db, security
 
 # Menu principal: (endpoint, etiqueta, rol requerido o None para todos).
 # Solo se muestran las entradas cuyo blueprint esta registrado y que el rol puede ver.
@@ -38,6 +38,11 @@ def create_app(test_config=None):
         app.config.update(test_config)
 
     db.init_app(app)
+    security.init_app(app)
+
+    from . import auth, main
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(main.bp)
 
     app.add_template_filter(format_money, "money")
 
@@ -50,6 +55,11 @@ def create_app(test_config=None):
                 if endpoint in app.view_functions and role in (None, user["role"]):
                     items.append((endpoint, label))
         return {"nav_items": items}
+
+    @app.errorhandler(400)
+    def bad_request(_e):
+        return render_template("error.html", code=400,
+                               message="Solicitud invalida. Recarga la pagina e intenta de nuevo."), 400
 
     @app.errorhandler(403)
     def forbidden(_e):
