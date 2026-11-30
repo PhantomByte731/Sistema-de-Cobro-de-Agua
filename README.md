@@ -30,27 +30,34 @@ Este sistema reúne todo eso en un solo lugar, con reglas claras y un historial 
 | **Pagos** | Pagos totales o parciales con folio consecutivo. No permite pagar más que el adeudo. |
 | **Adeudos** | Saldo por toma, cuántos meses debe y desde cuándo. |
 | **Recibo** | Recibo imprimible (o "Guardar como PDF" desde el navegador). |
+| **Tarjeta anual** | La versión digital de la tarjeta de control de papel que usan las comisiones de agua. Por toma y por año muestra, de enero a diciembre: lectura, consumo, importe, recargos, fecha de pago, quién recibió y estado. |
 | **Reporte mensual** | m³ facturados, total facturado, total cobrado, pendiente del mes y lista de morosos. |
-| **Exportar a Excel** | Para la contabilidad: reporte mensual (resumen, cargos, pagos y morosos), adeudos, y corte de caja por rango de fechas (cada pago, total por día y total por cajero). Los totales usan fórmulas `=SUM()`. |
+| **Exportar a Excel y PDF** | Tarjeta anual, reporte mensual (resumen, lecturas, pagos y morosos), adeudos, y corte de caja por rango de fechas (cada pago, total por día y total por cajero). Con encabezado de la comisión, tablas con totales y pie con fecha, usuario y número de página. |
 | **Administración** | Cambio de tarifa con historial, y alta y baja de usuarios del sistema. |
 
-### Fórmula de tarifa
+### Fórmula de tarifa (escalonada)
+
+La fórmula sale de una tarjeta de control real de una comisión de agua: cuadra con los 12 meses anotados en ella. En este repositorio solo se usa la regla de cobro; ningún dato de esa tarjeta.
 
 ```
 consumo = lectura_actual − lectura_anterior
 
-consumo ≤ 10 m³  →  $50
-consumo > 10 m³  →  $50 + (consumo − 10) × $5
+ 0 a 10 m³   →  cuota mínima de $50
+11 a 30 m³   →  $5 por m³
+31 a 40 m³   →  $6 por m³
+41 a 50 m³   →  $7 por m³
+...             el precio sube $1 cada 10 m³, sin límite
 ```
 
-| Consumo | Cobro |
-|---|---|
-| 7 m³ | $50 |
-| 10 m³ | $50 |
-| 14 m³ | $70 |
-| 25 m³ | $125 |
+| Consumo | Cálculo | Cobro |
+|---|---|---|
+| 8 m³ | cuota mínima | $50 |
+| 16 m³ | 50 + 6×5 | $80 |
+| 43 m³ | 50 + 20×5 + 10×6 + 3×7 | $231 |
+| 74 m³ | 50 + 20×5 + 10×6 + 10×7 + 10×8 + 10×9 + 4×10 | $490 |
+| 82 m³ | … + 10×10 + 2×11 | $572 |
 
-El administrador puede cambiar los tres valores (cuota base, m³ incluidos y precio por m³ extra).
+El administrador puede cambiar todos los valores: cuota mínima, m³ incluidos, precio inicial, desde qué m³ empieza a subir, cada cuántos m³ sube y cuánto sube.
 
 ### Roles
 
@@ -71,9 +78,17 @@ Tomadas de la app corriendo en Docker con los datos de ejemplo.
 
 ![Lecturas](docs/screenshots/lecturas.png)
 
+**Tarjeta anual de una toma** (también se descarga en Excel y PDF)
+
+![Tarjeta anual](docs/screenshots/tarjeta.png)
+
 **Adeudos**
 
 ![Adeudos](docs/screenshots/adeudos.png)
+
+**Tarifa escalonada**
+
+![Tarifa](docs/screenshots/tarifa.png)
 
 | Registrar pago | Recibo imprimible |
 |---|---|
@@ -102,7 +117,9 @@ Abre <http://localhost:8000>. La primera vez, MySQL carga el esquema y los datos
 | `admin` | `Admin123!` | admin |
 | `cajero` | `Cajero123!` | cajero |
 
-Para empezar de cero (borra la base de datos): `docker compose down -v`.
+Para empezar de cero, o después de actualizar el repositorio si cambió `db/schema.sql` (esto borra la base de datos): `docker compose down -v`.
+
+El nombre de la comisión y la localidad que salen en recibos, tarjetas y reportes se configuran en `.env` con `COMMITTEE_NAME` y `COMMITTEE_PLACE`.
 
 ### Opción 2: Local sin Docker
 
@@ -127,8 +144,18 @@ flask --app app run --debug
 python -m pytest
 ```
 
-- **Pruebas unitarias** (no necesitan MySQL): la fórmula de tarifa con casos límite (10 y 11 m³), las lecturas fuera de orden, cómo se reparten los pagos entre meses, los montos inválidos (negativos, texto, `NaN`, sobrepago), las validaciones de formularios, el login, los permisos por rol, la protección CSRF y los archivos de Excel (formatos, fórmulas de totales, inyección de fórmulas y rangos de fechas).
-- **Prueba de punta a punta** con MySQL real (opcional): crea una base temporal `agua_test`, carga el esquema y los datos de ejemplo, abre todas las páginas, descarga los tres Excel y compara sus montos con la base de datos, captura una lectura y registra pagos.
+- **Pruebas unitarias** (no necesitan MySQL):
+  - la tarifa escalonada contra los 10 importes de la tarjeta de papel, y en cada cambio de rango (10/11, 30/31, 40/41, 90/91 m³);
+  - el desglose por rangos y la fecha en que quedó pagado cada mes;
+  - las lecturas fuera de orden y los montos inválidos (negativos, texto, `NaN`, sobrepago);
+  - las validaciones de formularios, el login, los permisos por rol y la protección CSRF;
+  - el Excel y el PDF: encabezado, formatos, fórmulas de totales, inyección de fórmulas, varias páginas y rangos de fechas.
+- **Prueba de punta a punta** con MySQL real (opcional). Crea una base temporal `agua_test` y carga el esquema y los datos de ejemplo. Luego:
+  - verifica que todos los cargos del seed sigan la tarifa;
+  - abre todas las páginas;
+  - descarga los 4 reportes en Excel y en PDF;
+  - compara los montos del reporte mensual y de la tarjeta con la base de datos;
+  - captura una lectura y registra pagos.
 
   ```powershell
   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
@@ -153,7 +180,9 @@ python -m pytest
 | **Contraseñas con hash** (Werkzeug), **token CSRF** en cada formulario y sesión nueva en cada login | Prácticas básicas de seguridad web. |
 | **Configuración por variables de entorno** | No hay secretos en el repositorio; `.env.example` sirve de plantilla. |
 | **Docker Compose con healthcheck** | La app espera a que MySQL termine de cargar los datos. MySQL no publica su puerto, y la app corre con gunicorn y un usuario sin privilegios. |
-| **Excel con openpyxl**, hojas descritas como datos (`app/exports.py`) | Cada reporte solo dice qué columnas lleva. El formato (moneda, fechas, filtros, encabezado fijo) y los totales con `=SUM()` se aplican en un solo lugar. El texto siempre se guarda como texto, para que un nombre que empiece con `=` no se convierta en fórmula (inyección de fórmulas). |
+| **Tarifa escalonada como parámetros**, no como tabla de rangos | Seis valores reproducen exactamente la tarjeta de la comisión y siguen funcionando arriba de 90 m³ sin capturar rangos a mano. `charge_breakdown()` devuelve el desglose por rango, y la vista previa en el navegador usa la misma regla. |
+| **Fecha de pago por mes** con reparto FIFO (`allocate_payments`) | La tarjeta de papel anota en qué fecha se pagó cada mes. El sistema la obtiene aplicando los pagos, en orden, a los meses más antiguos; así cuadran los abonos parciales y los pagos de varios meses juntos. |
+| **Un solo diseño para Excel y PDF** (`app/exports.py`) | Cada reporte se describe una vez como datos (documento → hojas → columnas). `openpyxl` y `fpdf2` lo convierten con el mismo encabezado institucional, bloque de datos, tabla con totales y pie con fecha, usuario y página. El Excel queda listo para imprimir (tamaño carta, ajustado al ancho, encabezado repetido) y sus totales usan `=SUM()`. El texto siempre se guarda como texto, para que un nombre que empiece con `=` no se convierta en fórmula (inyección de fórmulas). |
 | **CSS propio**, sin frameworks | Para practicar HTML y CSS a mano, con estilos especiales para impresión del recibo y los reportes. |
 | **Interfaz en español; código y commits en inglés** | Los usuarios finales hablan español; el código sigue la convención de la industria. |
 
@@ -181,8 +210,10 @@ El detalle está en [`db/schema.sql`](db/schema.sql).
 │   ├── customers.py     # padrón: titulares y tomas
 │   ├── readings.py      # lecturas y generación de cargos
 │   ├── payments.py      # pagos y recibos
-│   ├── reports.py       # adeudos, reporte mensual y corte de caja (pantalla y Excel)
-│   ├── exports.py       # generación de archivos .xlsx
+│   ├── cards.py         # tarjeta anual por toma (pantalla, Excel y PDF)
+│   ├── ledger.py        # estado de cuenta: qué se pagó cada mes y cuándo
+│   ├── reports.py       # adeudos, reporte mensual y corte de caja (pantalla, Excel y PDF)
+│   ├── exports.py       # diseño común de los archivos .xlsx y .pdf
 │   ├── admin.py         # tarifa y usuarios
 │   ├── templates/
 │   └── static/css/
