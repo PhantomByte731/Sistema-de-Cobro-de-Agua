@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Tarifa{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Tarifa del servicio</h1></div>
+
+<section class="card">
+  <h2>Nueva tarifa</h2>
+  {% if current %}
+  <p class="muted">
+    Vigente: {{ current.base_fee | money }} hasta {{ current.base_m3 }} m³ y
+    {{ current.extra_m3_price | money }} por m³ adicional (desde {{ current.valid_from.strftime('%d/%m/%Y') }}).
+  </p>
+  {% endif %}
+  <form class="stack" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row">
+      <label>Cuota base ($)
+        <input name="base_fee" type="number" min="0" step="0.01" value="{{ current.base_fee if current }}" required>
+      </label>
+      <label>m³ incluidos en la cuota base
+        <input name="base_m3" type="number" min="0" step="1" value="{{ current.base_m3 if current }}" required>
+      </label>
+      <label>Precio por m³ adicional ($)
+        <input name="extra_m3_price" type="number" min="0" step="0.01" value="{{ current.extra_m3_price if current }}" required>
+      </label>
+    </div>
+    <p class="hint">La nueva tarifa aplica desde hoy. Los cargos anteriores no cambian.</p>
+    <div><button class="btn" type="submit">Guardar tarifa</button></div>
+  </form>
+</section>
+
+<section class="card table-wrap">
+  <h2>Historial</h2>
+  <table>
+    <thead><tr><th>Vigente desde</th><th class="num">Cuota base</th><th class="num">m³ incluidos</th><th class="num">$ por m³ extra</th><th>Registro</th></tr></thead>
+    <tbody>
+      {% for t in history %}
+      <tr>
+        <td>{{ t.valid_from.strftime('%d/%m/%Y') }}</td>
+        <td class="num">{{ t.base_fee | money }}</td>
+        <td class="num">{{ t.base_m3 }}</td>
+        <td class="num">{{ t.extra_m3_price | money }}</td>
+        <td>{{ t.created_by_name or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

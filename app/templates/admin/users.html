@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Usuarios{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Usuarios del sistema</h1></div>
+
+<section class="card">
+  <h2>Nuevo usuario</h2>
+  <form class="stack" method="post" action="{{ url_for('admin.new_user') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row">
+      <label>Usuario <input name="username" maxlength="50" required></label>
+      <label>Nombre <input name="full_name" maxlength="100" required></label>
+      <label>Rol
+        <select name="role">{% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select>
+      </label>
+      <label>Contrasena <input name="password" type="password" minlength="{{ min_password }}" autocomplete="new-password" required></label>
+    </div>
+    <div><button class="btn" type="submit">Crear usuario</button></div>
+  </form>
+</section>
+
+<section class="card table-wrap">
+  <table>
+    <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.username }}</td>
+        <td>{{ u.full_name }}</td>
+        <td>{{ u.role }}</td>
+        <td><span class="badge {{ 'badge-ok' if u.active else 'badge-warn' }}">{{ 'activo' if u.active else 'inactivo' }}</span></td>
+        <td>
+          <div class="actions">
+            {% if u.id != g.user.id %}
+            <form method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-small btn-secondary" type="submit">{{ 'Desactivar' if u.active else 'Activar' }}</button>
+            </form>
+            {% endif %}
+            <form class="inline" method="post" action="{{ url_for('admin.reset_password', user_id=u.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input name="password" type="password" minlength="{{ min_password }}" placeholder="Nueva contrasena" autocomplete="new-password" required>
+              <button class="btn btn-small btn-secondary" type="submit">Cambiar</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
