@@ -31,6 +31,8 @@ def load_user_and_require_login():
         g.user = query(USER_SQL.format(where="u.id = %s"), (user_id,), one=True)
         if g.user is None:  # usuario desactivado o eliminado
             session.clear()
+        else:
+            g.user.pop("password_hash", None)  # no se necesita fuera del login
 
     if g.user is None and request.endpoint not in PUBLIC_ENDPOINTS:
         return redirect(url_for("auth.login"))

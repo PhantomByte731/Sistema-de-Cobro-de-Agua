@@ -61,6 +61,9 @@ def new_payment(connection_id):
 
     if request.method == "POST":
         try:
+            # Termina la transaccion de la lectura anterior para que el saldo se
+            # lea despues de obtener el bloqueo y no de una "foto" vieja.
+            rollback()
             connection = connection_with_balance(connection_id, lock=True)
             amount = validate_payment(request.form.get("amount", ""), connection["balance"])
             notes = request.form.get("notes", "").strip()[:200] or None
