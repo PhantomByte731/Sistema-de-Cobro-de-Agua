@@ -13,7 +13,8 @@ services:
       - db_data:/var/lib/mysql
       # Solo se ejecutan la primera vez (cuando el volumen esta vacio)
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./db/base.sql:/docker-entrypoint-initdb.d/02_base.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
     healthcheck:
       # Por TCP: durante la carga inicial MySQL no escucha en red, asi la app
       # espera a que el esquema y los datos de ejemplo esten listos.

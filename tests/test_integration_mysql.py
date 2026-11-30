@@ -47,8 +47,8 @@ def client():
         cur.execute(f"DROP DATABASE IF EXISTS {TEST_DB}")
         cur.execute(f"CREATE DATABASE {TEST_DB} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
         cur.execute(f"USE {TEST_DB}")
-        run_sql_file(cur, ROOT / "db" / "schema.sql")
-        run_sql_file(cur, ROOT / "db" / "seed.sql")
+        for name in ("schema.sql", "base.sql", "seed.sql"):
+            run_sql_file(cur, ROOT / "db" / name)
 
     app = create_app({
         "TESTING": True, "SECRET_KEY": "test", "CSRF_ENABLED": False,

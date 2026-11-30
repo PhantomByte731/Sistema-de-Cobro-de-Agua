@@ -2,16 +2,12 @@
 -- Ningun nombre, telefono, lectura ni cobro corresponde a personas reales.
 -- Montos calculados con la tarifa escalonada de app/billing.py.
 -- Usuarios demo: admin / Admin123!   cajero / Cajero123!  (cambialos fuera de la demo)
+-- Requiere cargar antes db/schema.sql y db/base.sql (roles y tarifa).
 SET NAMES utf8mb4;
-
-INSERT INTO roles (id, name) VALUES (1, 'admin'), (2, 'cajero');
 
 INSERT INTO system_users (id, username, full_name, password_hash, role_id) VALUES
   (1, 'admin',  'Administrador Demo', 'pbkdf2:sha256:1000000$jlJDmeLMXX8PXQeN$dd0d3cd16ca288b9ee89b42a90c23792be33132b3cacfdb70aa0a1badd95eaad', 1),
   (2, 'cajero', 'Cajero Demo',        'pbkdf2:sha256:1000000$2Jw4sVjB88Y95VCf$472d8b972a31b3cecaec22fe831796542649efeea9b30fdac51999b7b22133c7', 2);
-
-INSERT INTO tariffs (id, base_fee, base_m3, extra_m3_price, step_from_m3, step_m3, step_increase, valid_from, created_by) VALUES
-  (1, 50.00, 10, 5.00, 30, 10, 1.00, '2025-01-01', 1);
 
 INSERT INTO customers (id, full_name, phone, created_at) VALUES
   (1, 'Ana Torres Ejemplo', '555-010-0001', '2025-03-01 09:00:00'),

@@ -37,6 +37,26 @@ def test_new_user_validation():
     assert len(errors) == 2
 
 
+def test_create_admin_command(app, monkeypatch):
+    calls = []
+    monkeypatch.setattr("app.cli.execute", lambda sql, params: calls.append(params))
+    monkeypatch.setattr("app.cli.commit", lambda: None)
+    monkeypatch.setenv("ADMIN_PASSWORD", "una-clave-segura")
+    result = app.test_cli_runner().invoke(args=["create-admin", "--username", "Tesorero",
+                                                "--full-name", "Tesorero Ejemplo"])
+    assert result.exit_code == 0, result.output
+    username, full_name, password_hash = calls[0]
+    assert (username, full_name) == ("tesorero", "Tesorero Ejemplo")
+    assert password_hash.startswith(("scrypt:", "pbkdf2:")) and "una-clave" not in password_hash
+
+
+def test_create_admin_rejects_short_password(app, monkeypatch):
+    monkeypatch.setattr("app.cli.execute", lambda *a: None)
+    monkeypatch.setenv("ADMIN_PASSWORD", "corta")
+    result = app.test_cli_runner().invoke(args=["create-admin"])
+    assert result.exit_code != 0 and "8 caracteres" in result.output
+
+
 def test_cashier_cannot_open_admin_section(client):
     login_as(client, 2)
     assert client.get("/admin/tariff").status_code == 403

@@ -5,7 +5,7 @@ from decimal import Decimal
 from dotenv import load_dotenv
 from flask import Flask, g, render_template, request
 
-from . import db, security
+from . import cli, db, security
 
 # Menu principal: (endpoint, etiqueta, rol requerido o None para todos).
 # Solo se muestran las entradas cuyo blueprint esta registrado y que el rol puede ver.
@@ -42,6 +42,7 @@ def create_app(test_config=None):
 
     db.init_app(app)
     security.init_app(app)
+    cli.init_app(app)
 
     from . import admin, auth, cards, customers, main, payments, readings, reports
     app.register_blueprint(admin.bp)

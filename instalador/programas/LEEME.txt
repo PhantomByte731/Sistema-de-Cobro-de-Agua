@@ -1,0 +1,8 @@
+Aqui van los instaladores oficiales. No se suben a GitHub.
+Se descargan con preparar_usb.bat (en una PC con internet):
+
+  python-3.12.*-amd64.exe    python.org        (firma: Python Software Foundation)
+  mysql-8.4.*-winx64.zip     dev.mysql.com     (mysqld.exe firmado por Oracle)
+  vc_redist.x64.exe          Microsoft         (firma: Microsoft)
+
+El instalador verifica las firmas digitales antes de usarlos.
