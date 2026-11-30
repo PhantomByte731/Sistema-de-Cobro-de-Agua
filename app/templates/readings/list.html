@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Lecturas {{ period }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Lecturas de {{ period }}</h1>
+  <span class="badge {{ 'badge-warn' if pending else 'badge-ok' }}">
+    {{ pending }} pendiente{{ 's' if pending != 1 }}
+  </span>
+</div>
+
+<section class="card">
+  <form class="inline" method="get">
+    <label>Periodo
+      <input type="month" name="period" value="{{ period }}">
+    </label>
+    <button class="btn btn-secondary" type="submit">Ver</button>
+  </form>
+</section>
+
+<section class="card table-wrap">
+  <table>
+    <thead>
+      <tr><th>Toma</th><th>Titular</th><th>Medidor</th><th class="num">Lectura</th><th class="num">Consumo</th><th class="num">Cargo</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('customers.connection_detail', connection_id=r.id) }}">{{ r.connection_number }}</a></td>
+        <td>{{ r.full_name }}</td>
+        <td>{{ r.meter_number }}</td>
+        {% if r.value_m3 is none %}
+          <td colspan="3" class="muted">Sin lectura</td>
+          <td><a class="btn btn-small" href="{{ url_for('readings.new_reading', connection_id=r.id, period=period) }}">Capturar</a></td>
+        {% else %}
+          <td class="num">{{ r.value_m3 }} m³</td>
+          <td class="num">{{ r.consumption_m3 }} m³</td>
+          <td class="num">{{ r.amount | money }}</td>
+          <td><span class="badge badge-ok">Capturada</span></td>
+        {% endif %}
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted">No hay tomas activas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -40,10 +40,11 @@ def create_app(test_config=None):
     db.init_app(app)
     security.init_app(app)
 
-    from . import auth, customers, main
+    from . import auth, customers, main, readings
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
     app.register_blueprint(customers.bp)
+    app.register_blueprint(readings.bp)
 
     app.add_template_filter(format_money, "money")
 

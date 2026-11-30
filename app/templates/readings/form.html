@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Capturar lectura{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Capturar lectura</h1>
+  <p>
+    <strong>Toma {{ connection.connection_number }}</strong> · {{ connection.full_name }}<br>
+    <span class="muted">Medidor {{ connection.meter_number }}</span>
+  </p>
+  <p class="muted">
+    Lectura anterior: <strong>{{ last_value }} m³</strong>
+    {{ '(' ~ last_period ~ ')' if last_period else '(lectura inicial)' }}
+  </p>
+
+  <form class="stack" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Periodo
+      <input type="month" name="period" value="{{ period }}" required>
+    </label>
+    <label>Lectura actual del medidor (m³)
+      <input id="value_m3" name="value_m3" type="number" min="{{ last_value }}" step="1" required autofocus>
+    </label>
+    <p id="preview" class="alert alert-info" hidden></p>
+    <p class="hint">
+      Tarifa vigente: {{ tariff.base_fee | money }} hasta {{ tariff.base_m3 }} m³,
+      {{ tariff.extra_m3_price | money }} por cada m³ adicional.
+    </p>
+    <div class="actions">
+      <button class="btn" type="submit">Guardar lectura</button>
+      <a class="btn btn-secondary" href="{{ url_for('readings.index', period=period) }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+
+<script>
+  // Vista previa del cobro. El calculo oficial lo hace el servidor (app/billing.py).
+  (function () {
+    const last = {{ last_value }}, baseFee = {{ tariff.base_fee }},
+          baseM3 = {{ tariff.base_m3 }}, extra = {{ tariff.extra_m3_price }};
+    const input = document.getElementById("value_m3");
+    const preview = document.getElementById("preview");
+    input.addEventListener("input", function () {
+      const value = parseInt(input.value, 10);
+      if (isNaN(value) || value < last) { preview.hidden = true; return; }
+      const consumption = value - last;
+      const amount = baseFee + Math.max(0, consumption - baseM3) * extra;
+      preview.textContent = "Consumo: " + consumption + " m³ · Cobro estimado: $" + amount.toFixed(2);
+      preview.hidden = false;
+    });
+  })();
+</script>
+{% endblock %}

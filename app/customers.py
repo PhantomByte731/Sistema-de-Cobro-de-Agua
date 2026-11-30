@@ -8,6 +8,7 @@ import pymysql
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from .auth import role_required
+from .billing import unpaid_periods
 from .db import commit, execute, query, rollback
 
 bp = Blueprint("customers", __name__)
@@ -197,8 +198,10 @@ def connection_detail(connection_id):
            WHERE p.connection_id = %s ORDER BY p.paid_at DESC""",
         (connection_id,),
     )
+    pending = unpaid_periods([(c["period"], c["amount"]) for c in charges],
+                             connection["total_paid"])
     return render_template("connections/detail.html", connection=connection,
-                           charges=charges, payments=payments)
+                           charges=charges, payments=payments, pending=pending)
 
 
 @bp.route("/connections/<int:connection_id>/status", methods=["POST"])

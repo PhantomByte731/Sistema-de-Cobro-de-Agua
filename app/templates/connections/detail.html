@@ -6,6 +6,9 @@
     <span class="badge {{ 'badge-ok' if connection.status == 'activa' else 'badge-warn' }}">{{ connection.status }}</span>
   </h1>
   <div class="actions">
+    {% if connection.status == 'activa' %}
+      <a class="btn" href="{{ url_for('readings.new_reading', connection_id=connection.id) }}">Capturar lectura</a>
+    {% endif %}
     {% if g.user.role == 'admin' %}
     <form method="post" action="{{ url_for('customers.toggle_connection', connection_id=connection.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -35,6 +38,21 @@
     <div class="value">{{ connection.balance | money }}</div>
   </div>
 </div>
+
+{% if pending %}
+<section class="card table-wrap">
+  <h2>Meses con adeudo</h2>
+  <p class="hint">Los pagos se aplican primero a los meses mas antiguos.</p>
+  <table>
+    <thead><tr><th>Periodo</th><th class="num">Cargo</th><th class="num">Pendiente</th></tr></thead>
+    <tbody>
+      {% for p in pending %}
+      <tr><td>{{ p.period }}</td><td class="num">{{ p.amount | money }}</td><td class="num">{{ p.pending | money }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
 
 <section class="card table-wrap">
   <h2>Lecturas y cargos</h2>
