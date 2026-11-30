@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Adeudos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Adeudos</h1>
+  <button class="btn btn-secondary no-print" type="button" onclick="window.print()">Imprimir</button>
+</div>
+
+<div class="stats">
+  <div class="stat danger">
+    <div class="label">Adeudo total</div>
+    <div class="value">{{ total | money }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Tomas con adeudo</div>
+    <div class="value">{{ connections | length }}</div>
+  </div>
+</div>
+
+<section class="card table-wrap">
+  <table>
+    <thead>
+      <tr><th>Toma</th><th>Titular</th><th>Telefono</th><th class="num">Meses</th><th>Desde</th><th class="num">Adeudo</th><th class="no-print"></th></tr>
+    </thead>
+    <tbody>
+      {% for c in connections %}
+      <tr>
+        <td><a href="{{ url_for('customers.connection_detail', connection_id=c.id) }}">{{ c.connection_number }}</a>
+          {% if c.status != 'activa' %}<span class="badge badge-warn">{{ c.status }}</span>{% endif %}</td>
+        <td>{{ c.full_name }}</td>
+        <td>{{ c.phone or '—' }}</td>
+        <td class="num">
+          <span class="badge {{ 'badge-danger' if c.months_owed >= 2 else 'badge-warn' }}">{{ c.months_owed }}</span>
+        </td>
+        <td>{{ c.oldest_period or '—' }}</td>
+        <td class="num">{{ c.balance | money }}</td>
+        <td class="no-print"><a class="btn btn-small" href="{{ url_for('payments.new_payment', connection_id=c.id) }}">Cobrar</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted">No hay adeudos. 🎉</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

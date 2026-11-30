@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Reporte {{ period }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Reporte mensual · {{ period }}</h1>
+  <div class="actions no-print">
+    <form class="inline" method="get">
+      <input type="month" name="period" value="{{ period }}">
+      <button class="btn btn-secondary" type="submit">Ver</button>
+    </form>
+    <button class="btn btn-secondary" type="button" onclick="window.print()">Imprimir</button>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="label">Consumo facturado</div>
+    <div class="value">{{ billed.m3 }} m³</div>
+    <div class="muted">{{ billed.readings }} lecturas</div>
+  </div>
+  <div class="stat">
+    <div class="label">Total facturado</div>
+    <div class="value">{{ billed.amount | money }}</div>
+  </div>
+  <div class="stat ok">
+    <div class="label">Cobrado en el mes</div>
+    <div class="value">{{ collected.amount | money }}</div>
+    <div class="muted">{{ collected.payments }} pagos</div>
+  </div>
+  <div class="stat danger">
+    <div class="label">Pendiente de {{ period }}</div>
+    <div class="value">{{ pending_this_month | money }}</div>
+  </div>
+</div>
+
+<section class="card table-wrap">
+  <h2>Tomas con adeudo hasta {{ period }}</h2>
+  <table>
+    <thead><tr><th>Toma</th><th>Titular</th><th>Meses pendientes</th><th class="num">Adeudo</th></tr></thead>
+    <tbody>
+      {% for c in late %}
+      <tr>
+        <td><a href="{{ url_for('customers.connection_detail', connection_id=c.id) }}">{{ c.connection_number }}</a></td>
+        <td>{{ c.full_name }}</td>
+        <td>{{ c.months | join(', ') }}</td>
+        <td class="num">{{ c.owed | money }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">Sin adeudos en este periodo.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint">"Cobrado en el mes" suma los pagos recibidos en {{ period }}, sin importar a que mes se aplicaron.</p>
+</section>
+{% endblock %}

@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.billing import (BillingError, Tariff, calculate_charge, calculate_consumption,
-                         current_period, unpaid_periods, validate_new_reading_period,
+                         current_period, month_range, unpaid_periods, validate_new_reading_period,
                          validate_payment, validate_period)
 
 # Tarifa por defecto: $50 hasta 10 m3, $5 por m3 adicional
@@ -51,6 +51,11 @@ def test_invalid_periods(text):
 
 def test_current_period_format():
     assert current_period(date(2026, 3, 9)) == "2026-03"
+
+
+def test_month_range_handles_december():
+    assert month_range("2026-11") == (date(2026, 11, 1), date(2026, 12, 1))
+    assert month_range("2026-12") == (date(2026, 12, 1), date(2027, 1, 1))
 
 
 def test_readings_must_be_captured_in_order():

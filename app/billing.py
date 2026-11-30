@@ -70,6 +70,14 @@ def validate_period(text):
     return text
 
 
+def month_range(period):
+    """'2026-11' -> (date(2026, 11, 1), date(2026, 12, 1)) para filtrar por rango de fechas."""
+    year, month = map(int, validate_period(period).split("-"))
+    start = date(year, month, 1)
+    end = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+    return start, end
+
+
 def validate_new_reading_period(period, last_period):
     """Las lecturas se capturan en orden: no se puede repetir ni regresar a un mes anterior."""
     period = validate_period(period)
