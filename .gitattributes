@@ -1,0 +1,4 @@
+# Finales de linea LF en el repositorio (los contenedores Linux los necesitan)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
