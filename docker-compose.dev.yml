@@ -1,0 +1,7 @@
+# Opcional para desarrollo: publica MySQL solo en tu maquina (127.0.0.1)
+# para correr la app con "flask run" o las pruebas de integracion.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+services:
+  db:
+    ports:
+      - "127.0.0.1:3306:3306"
