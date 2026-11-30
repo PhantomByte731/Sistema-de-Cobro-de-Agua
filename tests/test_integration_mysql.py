@@ -83,6 +83,38 @@ def test_pages_render(client, url):
     assert client.get(url).status_code == 200
 
 
+@pytest.mark.parametrize("url, sheets", [
+    ("/reports/debts/export.xlsx", ["Adeudos"]),
+    ("/reports/monthly/export.xlsx?period=2026-11",
+     ["Resumen", "Cargos 2026-11", "Pagos 2026-11", "Morosos"]),
+    ("/reports/cash/export.xlsx?start=2026-10-01&end=2026-11-30",
+     ["Pagos", "Por día", "Por cajero"]),
+])
+def test_excel_exports(client, url, sheets):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+    resp = client.get(url)
+    assert resp.status_code == 200
+    assert resp.mimetype.endswith("spreadsheetml.sheet")
+    assert "attachment" in resp.headers["Content-Disposition"]
+    wb = load_workbook(BytesIO(resp.data))
+    assert wb.sheetnames == sheets
+    assert wb[sheets[0]].max_row > 3  # titulo, encabezados y datos
+
+
+def test_monthly_export_matches_database(client):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+    wb = load_workbook(BytesIO(client.get("/reports/monthly/export.xlsx?period=2026-10").data))
+    ws = wb["Cargos 2026-10"]
+    amounts = [row[4] for row in ws.iter_rows(min_row=4, values_only=True)
+               if isinstance(row[4], (int, float))]
+    expected = fetch_one("SELECT SUM(amount) AS t FROM charges WHERE period = '2026-10'")["t"]
+    assert Decimal(str(sum(amounts))) == expected
+
+
 def test_capture_reading_generates_charge(client):
     last = fetch_one("SELECT MAX(value_m3) AS v FROM readings WHERE connection_id = 1")["v"]
     resp = client.post("/readings/new/1", data={"period": "2027-01", "value_m3": last + 14})

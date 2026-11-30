@@ -3,7 +3,10 @@
 {% block content %}
 <div class="page-head">
   <h1>Adeudos</h1>
-  <button class="btn btn-secondary no-print" type="button" onclick="window.print()">Imprimir</button>
+  <div class="actions no-print">
+    <a class="btn btn-secondary" href="{{ url_for('reports.debts_export') }}">⬇ Excel</a>
+    <button class="btn btn-secondary" type="button" onclick="window.print()">Imprimir</button>
+  </div>
 </div>
 
 <div class="stats">

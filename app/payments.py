@@ -1,4 +1,6 @@
 """Registro de pagos (totales o parciales) y recibo imprimible."""
+from datetime import date
+
 from flask import (Blueprint, abort, flash, g, redirect, render_template,
                    request, url_for)
 
@@ -50,7 +52,8 @@ def index():
            JOIN system_users u ON u.id = p.received_by
            ORDER BY p.paid_at DESC, p.id DESC LIMIT 30"""
     )
-    return render_template("payments/list.html", payments=recent, search=search)
+    return render_template("payments/list.html", payments=recent, search=search,
+                           today=date.today().isoformat())
 
 
 @bp.route("/payments/new/<int:connection_id>", methods=["GET", "POST"])
