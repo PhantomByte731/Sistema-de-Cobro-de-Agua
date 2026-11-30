@@ -8,9 +8,17 @@ from conftest import login_as
 
 def test_valid_tariff():
     data, errors = validate_tariff(MultiDict({"base_fee": "50", "base_m3": "10",
-                                              "extra_m3_price": "5"}))
+                                              "extra_m3_price": "5", "step_from_m3": "30",
+                                              "step_m3": "10", "step_increase": "1"}))
     assert errors == []
-    assert data == {"base_fee": Decimal("50.00"), "base_m3": 10, "extra_m3_price": Decimal("5.00")}
+    assert data == {"base_fee": Decimal("50.00"), "base_m3": 10, "extra_m3_price": Decimal("5.00"),
+                    "step_from_m3": 30, "step_m3": 10, "step_increase": Decimal("1.00")}
+
+
+def test_tariff_steps_are_optional():
+    data, errors = validate_tariff(MultiDict({"base_fee": "50", "base_m3": "10",
+                                              "extra_m3_price": "5"}))
+    assert errors == [] and data["step_m3"] == 0
 
 
 def test_tariff_rejects_negative_and_text():

@@ -22,7 +22,7 @@ def get_current_tariff():
 
 
 def tariff_from_row(row):
-    return Tariff(row["base_fee"], row["base_m3"], row["extra_m3_price"])
+    return Tariff.from_row(row)
 
 
 def get_last_reading(connection):
@@ -111,4 +111,5 @@ def new_reading(connection_id):
             flash("Esa toma ya tiene lectura para ese periodo.", "error")
 
     return render_template("readings/form.html", connection=connection, tariff=tariff_row,
+                           tariff_text=tariff_from_row(tariff_row).describe(),
                            last_period=last_period, last_value=last_value, period=period)

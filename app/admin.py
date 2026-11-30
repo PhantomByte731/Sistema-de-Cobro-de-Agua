@@ -6,7 +6,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from werkzeug.security import generate_password_hash
 
 from .auth import role_required
-from .billing import BillingError, to_money
+from .billing import BillingError, Tariff, calculate_charge, to_money
 from .db import commit, execute, query, rollback
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -27,17 +27,19 @@ def validate_tariff(form):
     errors = []
     data = {}
     try:
-        data["base_fee"] = to_money(form.get("base_fee", ""))
-        data["extra_m3_price"] = to_money(form.get("extra_m3_price", ""))
-        if data["base_fee"] < 0 or data["extra_m3_price"] < 0:
+        for key in ("base_fee", "extra_m3_price", "step_increase"):
+            data[key] = to_money(form.get(key, "0") or "0")
+        if min(data["base_fee"], data["extra_m3_price"], data["step_increase"]) < 0:
             errors.append("Los montos no pueden ser negativos.")
     except BillingError:
-        errors.append("La cuota base y el precio por m³ deben ser números.")
-    base_m3 = form.get("base_m3", "").strip()
-    if not base_m3.isdigit():
-        errors.append("Los m³ incluidos deben ser un número entero.")
-    else:
-        data["base_m3"] = int(base_m3)
+        errors.append("La cuota mínima y los precios deben ser números.")
+    for key, label in (("base_m3", "Los m³ incluidos"), ("step_from_m3", "El m³ donde inicia el escalonado"),
+                       ("step_m3", "El tamaño del escalón")):
+        value = (form.get(key, "0") or "0").strip()
+        if not value.isdigit():
+            errors.append(f"{label} debe ser un número entero.")
+        else:
+            data[key] = int(value)
     return data, errors
 
 
@@ -75,9 +77,11 @@ def tariff():
             # No se edita la tarifa anterior: se agrega una nueva vigente desde hoy,
             # asi los cargos ya generados conservan la tarifa con la que se calcularon.
             execute(
-                """INSERT INTO tariffs (base_fee, base_m3, extra_m3_price, valid_from, created_by)
-                   VALUES (%s, %s, %s, CURDATE(), %s)""",
-                (data["base_fee"], data["base_m3"], data["extra_m3_price"], g.user["id"]),
+                """INSERT INTO tariffs (base_fee, base_m3, extra_m3_price, step_from_m3,
+                                       step_m3, step_increase, valid_from, created_by)
+                   VALUES (%s, %s, %s, %s, %s, %s, CURDATE(), %s)""",
+                (data["base_fee"], data["base_m3"], data["extra_m3_price"], data["step_from_m3"],
+                 data["step_m3"], data["step_increase"], g.user["id"]),
             )
             commit()
             flash("Nueva tarifa guardada. Aplica a las lecturas que se capturen desde hoy.", "success")
@@ -90,8 +94,16 @@ def tariff():
            FROM tariffs t LEFT JOIN system_users u ON u.id = t.created_by
            ORDER BY t.valid_from DESC, t.id DESC"""
     )
+    for row in history:
+        row["description"] = Tariff.from_row(row).describe()
     current = history[0] if history else None
-    return render_template("admin/tariff.html", current=current, history=history)
+    examples = []
+    if current:
+        tariff_obj = Tariff.from_row(current)
+        examples = [{"m3": m3, "amount": calculate_charge(m3, tariff_obj)}
+                    for m3 in (8, 16, 24, 43, 74, 82)]
+    return render_template("admin/tariff.html", current=current, history=history,
+                           examples=examples)
 
 
 # ---------- Usuarios del sistema ----------

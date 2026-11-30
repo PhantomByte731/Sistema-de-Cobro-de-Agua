@@ -45,14 +45,17 @@ CREATE TABLE connections (
 -- Historial de tarifas: cada cargo guarda la tarifa con la que se calculo
 CREATE TABLE tariffs (
     id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    base_fee       DECIMAL(10,2) NOT NULL,   -- cuota por los primeros base_m3
-    base_m3        INT UNSIGNED  NOT NULL,   -- m3 incluidos en la cuota base
-    extra_m3_price DECIMAL(10,2) NOT NULL,   -- precio por m3 excedente
+    base_fee       DECIMAL(10,2) NOT NULL,   -- cuota minima (cubre los primeros base_m3)
+    base_m3        INT UNSIGNED  NOT NULL,   -- m3 incluidos en la cuota minima
+    extra_m3_price DECIMAL(10,2) NOT NULL,   -- precio por m3 despues de base_m3
+    step_from_m3   INT UNSIGNED  NOT NULL DEFAULT 0,      -- desde este m3 el precio sube
+    step_m3        INT UNSIGNED  NOT NULL DEFAULT 0,      -- cada cuantos m3 sube (0 = fijo)
+    step_increase  DECIMAL(10,2) NOT NULL DEFAULT 0.00,   -- cuanto sube en cada escalon
     valid_from     DATE NOT NULL,
     created_by     INT UNSIGNED NULL,
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_tariffs_user FOREIGN KEY (created_by) REFERENCES system_users(id),
-    CONSTRAINT chk_tariff_values CHECK (base_fee >= 0 AND extra_m3_price >= 0)
+    CONSTRAINT chk_tariff_values CHECK (base_fee >= 0 AND extra_m3_price >= 0 AND step_increase >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Lecturas mensuales del medidor (periodo = 'YYYY-MM')

@@ -3,28 +3,47 @@
 {% block content %}
 <div class="page-head"><h1>Tarifa del servicio</h1></div>
 
+{% if current %}
+<section class="card">
+  <h2>Tarifa vigente</h2>
+  <p>{{ current.description }} <span class="muted">(desde {{ current.valid_from.strftime('%d/%m/%Y') }})</span></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>{% for e in examples %}<th class="num">{{ e.m3 }} m³</th>{% endfor %}</tr></thead>
+      <tbody><tr>{% for e in examples %}<td class="num">{{ e.amount | money }}</td>{% endfor %}</tr></tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 <section class="card">
   <h2>Nueva tarifa</h2>
-  {% if current %}
-  <p class="muted">
-    Vigente: {{ current.base_fee | money }} hasta {{ current.base_m3 }} m³ y
-    {{ current.extra_m3_price | money }} por m³ adicional (desde {{ current.valid_from.strftime('%d/%m/%Y') }}).
-  </p>
-  {% endif %}
   <form class="stack" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="row">
-      <label>Cuota base ($)
+      <label>Cuota mínima ($)
         <input name="base_fee" type="number" min="0" step="0.01" value="{{ current.base_fee if current }}" required>
       </label>
-      <label>m³ incluidos en la cuota base
+      <label>m³ incluidos en la cuota mínima
         <input name="base_m3" type="number" min="0" step="1" value="{{ current.base_m3 if current }}" required>
       </label>
-      <label>Precio por m³ adicional ($)
+      <label>Precio por m³ después del mínimo ($)
         <input name="extra_m3_price" type="number" min="0" step="0.01" value="{{ current.extra_m3_price if current }}" required>
       </label>
     </div>
-    <p class="hint">La nueva tarifa aplica desde hoy. Los cargos anteriores no cambian.</p>
+    <div class="row">
+      <label>El precio empieza a subir después de (m³)
+        <input name="step_from_m3" type="number" min="0" step="1" value="{{ current.step_from_m3 if current }}" required>
+      </label>
+      <label>Sube cada (m³)
+        <input name="step_m3" type="number" min="0" step="1" value="{{ current.step_m3 if current }}" required>
+        <span class="hint">0 = precio fijo, sin escalones.</span>
+      </label>
+      <label>Cuánto sube en cada escalón ($)
+        <input name="step_increase" type="number" min="0" step="0.01" value="{{ current.step_increase if current }}" required>
+      </label>
+    </div>
+    <p class="hint">La nueva tarifa aplica a las lecturas que se capturen desde hoy. Los cargos anteriores no cambian.</p>
     <div><button class="btn" type="submit">Guardar tarifa</button></div>
   </form>
 </section>
@@ -32,14 +51,12 @@
 <section class="card table-wrap">
   <h2>Historial</h2>
   <table>
-    <thead><tr><th>Vigente desde</th><th class="num">Cuota base</th><th class="num">m³ incluidos</th><th class="num">$ por m³ extra</th><th>Registro</th></tr></thead>
+    <thead><tr><th>Vigente desde</th><th>Tarifa</th><th>Registró</th></tr></thead>
     <tbody>
       {% for t in history %}
       <tr>
         <td>{{ t.valid_from.strftime('%d/%m/%Y') }}</td>
-        <td class="num">{{ t.base_fee | money }}</td>
-        <td class="num">{{ t.base_m3 }}</td>
-        <td class="num">{{ t.extra_m3_price | money }}</td>
+        <td>{{ t.description }}</td>
         <td>{{ t.created_by_name or '—' }}</td>
       </tr>
       {% endfor %}
