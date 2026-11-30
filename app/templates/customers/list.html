@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Padron{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Padron de usuarios</h1>
+  {% if g.user.role == 'admin' %}
+    <a class="btn" href="{{ url_for('customers.new_customer') }}">+ Nuevo titular</a>
+  {% endif %}
+</div>
+
+<section class="card">
+  <form class="inline" method="get">
+    <label>Buscar
+      <input name="q" value="{{ search }}" placeholder="Nombre, toma o medidor">
+    </label>
+    <button class="btn btn-secondary" type="submit">Buscar</button>
+    {% if search %}<a href="{{ url_for('customers.list_customers') }}">Limpiar</a>{% endif %}
+  </form>
+</section>
+
+<section class="card table-wrap">
+  <table>
+    <thead>
+      <tr><th>Titular</th><th>Telefono</th><th class="num">Tomas</th><th class="num">Saldo</th><th>Estado</th></tr>
+    </thead>
+    <tbody>
+      {% for c in customers %}
+      <tr>
+        <td><a href="{{ url_for('customers.customer_detail', customer_id=c.id) }}">{{ c.full_name }}</a></td>
+        <td>{{ c.phone or '—' }}</td>
+        <td class="num">{{ c.connections }}</td>
+        <td class="num">{{ c.balance | money }}</td>
+        <td>
+          {% if c.active %}<span class="badge badge-ok">Activo</span>
+          {% else %}<span class="badge badge-warn">Baja</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No hay resultados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

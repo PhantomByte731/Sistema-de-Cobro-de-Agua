@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ customer.full_name }}
+    {% if not customer.active %}<span class="badge badge-warn">Baja</span>{% endif %}
+  </h1>
+  {% if g.user.role == 'admin' %}
+  <div class="actions">
+    <a class="btn btn-secondary" href="{{ url_for('customers.edit_customer', customer_id=customer.id) }}">Editar</a>
+    <a class="btn" href="{{ url_for('customers.new_connection', customer_id=customer.id) }}">+ Agregar toma</a>
+    <form method="post" action="{{ url_for('customers.toggle_customer', customer_id=customer.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-secondary" type="submit">{{ 'Dar de baja' if customer.active else 'Reactivar' }}</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<section class="card">
+  <p><strong>Telefono:</strong> {{ customer.phone or '—' }}</p>
+  <p class="muted">Registrado el {{ customer.created_at.strftime('%d/%m/%Y') }}</p>
+</section>
+
+<section class="card table-wrap">
+  <h2>Tomas de agua</h2>
+  <table>
+    <thead><tr><th>Toma</th><th>Medidor</th><th>Estado</th><th class="num">Saldo</th></tr></thead>
+    <tbody>
+      {% for c in connections %}
+      <tr>
+        <td><a href="{{ url_for('customers.connection_detail', connection_id=c.id) }}">{{ c.connection_number }}</a></td>
+        <td>{{ c.meter_number }}</td>
+        <td><span class="badge {{ 'badge-ok' if c.status == 'activa' else 'badge-warn' }}">{{ c.status }}</span></td>
+        <td class="num">{{ c.balance | money }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">Sin tomas registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

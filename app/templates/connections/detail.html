@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Toma {{ connection.connection_number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Toma {{ connection.connection_number }}
+    <span class="badge {{ 'badge-ok' if connection.status == 'activa' else 'badge-warn' }}">{{ connection.status }}</span>
+  </h1>
+  <div class="actions">
+    {% if g.user.role == 'admin' %}
+    <form method="post" action="{{ url_for('customers.toggle_connection', connection_id=connection.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-secondary" type="submit">{{ 'Suspender' if connection.status == 'activa' else 'Reactivar' }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="label">Titular</div>
+    <div class="value" style="font-size:1.1rem">
+      <a href="{{ url_for('customers.customer_detail', customer_id=connection.customer_id) }}">{{ connection.full_name }}</a>
+    </div>
+  </div>
+  <div class="stat">
+    <div class="label">Medidor</div>
+    <div class="value" style="font-size:1.1rem">{{ connection.meter_number }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Total cargado</div>
+    <div class="value">{{ connection.total_charged | money }}</div>
+  </div>
+  <div class="stat {{ 'danger' if connection.balance > 0 else 'ok' }}">
+    <div class="label">Saldo pendiente</div>
+    <div class="value">{{ connection.balance | money }}</div>
+  </div>
+</div>
+
+<section class="card table-wrap">
+  <h2>Lecturas y cargos</h2>
+  <table>
+    <thead><tr><th>Periodo</th><th class="num">Lectura</th><th class="num">Consumo</th><th class="num">Cargo</th></tr></thead>
+    <tbody>
+      {% for ch in charges %}
+      <tr>
+        <td>{{ ch.period }}</td>
+        <td class="num">{{ ch.value_m3 }} m³</td>
+        <td class="num">{{ ch.consumption_m3 }} m³</td>
+        <td class="num">{{ ch.amount | money }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">Lectura inicial: {{ connection.initial_reading }} m³. Aun no hay lecturas mensuales.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card table-wrap">
+  <h2>Pagos</h2>
+  <table>
+    <thead><tr><th>Folio</th><th>Fecha</th><th>Recibio</th><th class="num">Monto</th></tr></thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td>{{ '%06d' % p.id }}</td>
+        <td>{{ p.paid_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td>{{ p.received_by }}</td>
+        <td class="num">{{ p.amount | money }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">Sin pagos registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ title }}</h1>
+  <form class="stack" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Nombre completo
+      <input name="full_name" value="{{ customer.full_name }}" maxlength="120" required>
+    </label>
+    <label>Telefono <span class="hint">(opcional)</span>
+      <input name="phone" value="{{ customer.phone or '' }}" maxlength="20">
+    </label>
+    <div class="actions">
+      <button class="btn" type="submit">Guardar</button>
+      <a class="btn btn-secondary" href="{{ url_for('customers.list_customers') }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

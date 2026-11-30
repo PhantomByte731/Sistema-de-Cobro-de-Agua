@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Nueva toma{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Nueva toma</h1>
+  <p class="muted">Titular: {{ customer.full_name }}</p>
+  <form class="stack" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Numero de toma
+      <input name="connection_number" value="{{ connection.connection_number }}" placeholder="T-010" maxlength="20" required>
+    </label>
+    <label>Numero de medidor
+      <input name="meter_number" value="{{ connection.meter_number }}" placeholder="MED-1010" maxlength="30" required>
+    </label>
+    <label>Lectura inicial del medidor (m³)
+      <input name="initial_reading" type="number" min="0" step="1" value="{{ connection.initial_reading }}" required>
+      <span class="hint">Lo que marca el medidor al instalarlo. La primera lectura mensual se compara contra este valor.</span>
+    </label>
+    <div class="actions">
+      <button class="btn" type="submit">Guardar toma</button>
+      <a class="btn btn-secondary" href="{{ url_for('customers.customer_detail', customer_id=customer.id) }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
