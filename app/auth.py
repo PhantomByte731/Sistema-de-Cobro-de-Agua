@@ -1,6 +1,6 @@
-"""Inicio de sesion y control de acceso por rol.
+"""Inicio de sesión y control de acceso por rol.
 
-Todas las paginas requieren sesion por defecto (excepto login y archivos
+Todas las paginas requieren sesión por defecto (excepto login y archivos
 estaticos). Las acciones de administrador se protegen con @role_required.
 """
 from functools import wraps
@@ -62,12 +62,12 @@ def login():
         user = query(USER_SQL.format(where="u.username = %s"), (username,), one=True)
 
         if user and check_password_hash(user["password_hash"], password):
-            session.clear()  # evita fijacion de sesion
+            session.clear()  # evita fijación de sesión
             session["user_id"] = user["id"]
             return redirect(url_for("main.dashboard"))
 
-        # Mensaje generico: no revela si el usuario existe
-        flash("Usuario o contrasena incorrectos.", "error")
+        # Mensaje genérico: no revela si el usuario existe
+        flash("Usuario o contraseña incorrectos.", "error")
 
     return render_template("login.html")
 
@@ -75,5 +75,5 @@ def login():
 @bp.route("/logout", methods=["POST"])
 def logout():
     session.clear()
-    flash("Sesion cerrada.", "info")
+    flash("Sesión cerrada.", "info")
     return redirect(url_for("auth.login"))

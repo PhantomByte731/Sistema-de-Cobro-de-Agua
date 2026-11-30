@@ -1,9 +1,9 @@
-"""Sistema de cobro de agua potable: fabrica de la aplicacion Flask."""
+"""Sistema de cobro de agua potable: fábrica de la aplicación Flask."""
 import os
 from decimal import Decimal
 
 from dotenv import load_dotenv
-from flask import Flask, g, render_template
+from flask import Flask, g, render_template, request
 
 from . import db, security
 
@@ -11,7 +11,7 @@ from . import db, security
 # Solo se muestran las entradas cuyo blueprint esta registrado y que el rol puede ver.
 NAV = [
     ("main.dashboard", "Inicio", None),
-    ("customers.list_customers", "Padron", None),
+    ("customers.list_customers", "Padrón", None),
     ("readings.index", "Lecturas", None),
     ("payments.index", "Pagos", None),
     ("reports.debts", "Adeudos", None),
@@ -59,22 +59,32 @@ def create_app(test_config=None):
             for endpoint, label, role in NAV:
                 if endpoint in app.view_functions and role in (None, user["role"]):
                     items.append((endpoint, label))
-        return {"nav_items": items}
+        return {"nav_items": items, "nav_active": active_nav(items)}
+
+    def active_nav(items):
+        """Entrada del menu a resaltar: la ruta exacta o, si no esta en el menu,
+        la primera del mismo modulo (p. ej. el detalle de una toma -> Padron)."""
+        current = request.endpoint or ""
+        endpoints = [e for e, _ in items]
+        if current in endpoints:
+            return current
+        blueprint = current.split(".")[0]
+        return next((e for e in endpoints if e.split(".")[0] == blueprint), None)
 
     @app.errorhandler(400)
     def bad_request(_e):
         return render_template("error.html", code=400,
-                               message="Solicitud invalida. Recarga la pagina e intenta de nuevo."), 400
+                               message="Solicitud inválida. Recarga la página e intenta de nuevo."), 400
 
     @app.errorhandler(403)
     def forbidden(_e):
         return render_template("error.html", code=403,
-                               message="No tienes permiso para ver esta pagina."), 403
+                               message="No tienes permiso para ver esta página."), 403
 
     @app.errorhandler(404)
     def not_found(_e):
         return render_template("error.html", code=404,
-                               message="La pagina que buscas no existe."), 404
+                               message="La página que buscas no existe."), 404
 
     return app
 

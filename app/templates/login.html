@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Iniciar sesion{% endblock %}
+{% block title %}Iniciar sesión{% endblock %}
 {% block content %}
 <section class="card narrow">
-  <h1>Iniciar sesion</h1>
+  <h1>Iniciar sesión</h1>
   <form class="stack" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Usuario
       <input name="username" autocomplete="username" required autofocus>
     </label>
-    <label>Contrasena
+    <label>Contraseña
       <input name="password" type="password" autocomplete="current-password" required>
     </label>
     <button class="btn" type="submit">Entrar</button>

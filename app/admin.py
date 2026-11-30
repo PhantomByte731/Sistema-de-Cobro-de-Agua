@@ -1,4 +1,4 @@
-"""Administracion: tarifa vigente y usuarios del sistema. Solo rol admin."""
+"""Administración: tarifa vigente y usuarios del sistema. Solo rol admin."""
 import re
 
 import pymysql
@@ -32,10 +32,10 @@ def validate_tariff(form):
         if data["base_fee"] < 0 or data["extra_m3_price"] < 0:
             errors.append("Los montos no pueden ser negativos.")
     except BillingError:
-        errors.append("La cuota base y el precio por m³ deben ser numeros.")
+        errors.append("La cuota base y el precio por m³ deben ser números.")
     base_m3 = form.get("base_m3", "").strip()
     if not base_m3.isdigit():
-        errors.append("Los m³ incluidos deben ser un numero entero.")
+        errors.append("Los m³ incluidos deben ser un número entero.")
     else:
         data["base_m3"] = int(base_m3)
     return data, errors
@@ -50,18 +50,18 @@ def validate_new_user(form):
     }
     errors = []
     if not USERNAME_RE.match(data["username"]):
-        errors.append("El usuario debe tener de 3 a 50 caracteres: letras minusculas, numeros, _ o punto.")
+        errors.append("El usuario debe tener de 3 a 50 caracteres: letras minúsculas, números, _ o punto.")
     if not data["full_name"]:
         errors.append("El nombre es obligatorio.")
     if data["role"] not in ROLES:
-        errors.append("Rol invalido.")
+        errors.append("Rol inválido.")
     errors.extend(password_errors(data["password"]))
     return data, errors
 
 
 def password_errors(password):
     if len(password) < MIN_PASSWORD:
-        return [f"La contrasena debe tener al menos {MIN_PASSWORD} caracteres."]
+        return [f"La contraseña debe tener al menos {MIN_PASSWORD} caracteres."]
     return []
 
 
@@ -147,7 +147,7 @@ def reset_password(user_id):
         execute("UPDATE system_users SET password_hash = %s WHERE id = %s",
                 (generate_password_hash(password), user_id))
         commit()
-        flash("Contrasena actualizada.", "success")
+        flash("Contraseña actualizada.", "success")
     for error in errors:
         flash(error, "error")
     return redirect(url_for("admin.users"))

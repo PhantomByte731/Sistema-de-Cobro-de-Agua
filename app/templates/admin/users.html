@@ -13,7 +13,7 @@
       <label>Rol
         <select name="role">{% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select>
       </label>
-      <label>Contrasena <input name="password" type="password" minlength="{{ min_password }}" autocomplete="new-password" required></label>
+      <label>Contraseña <input name="password" type="password" minlength="{{ min_password }}" autocomplete="new-password" required></label>
     </div>
     <div><button class="btn" type="submit">Crear usuario</button></div>
   </form>
@@ -39,7 +39,7 @@
             {% endif %}
             <form class="inline" method="post" action="{{ url_for('admin.reset_password', user_id=u.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input name="password" type="password" minlength="{{ min_password }}" placeholder="Nueva contrasena" autocomplete="new-password" required>
+              <input name="password" type="password" minlength="{{ min_password }}" placeholder="Nueva contraseña" autocomplete="new-password" required>
               <button class="btn btn-small btn-secondary" type="submit">Cambiar</button>
             </form>
           </div>

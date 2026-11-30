@@ -45,7 +45,7 @@
 {% if pending %}
 <section class="card table-wrap">
   <h2>Meses con adeudo</h2>
-  <p class="hint">Los pagos se aplican primero a los meses mas antiguos.</p>
+  <p class="hint">Los pagos se aplican primero a los meses más antiguos.</p>
   <table>
     <thead><tr><th>Periodo</th><th class="num">Cargo</th><th class="num">Pendiente</th></tr></thead>
     <tbody>
@@ -70,7 +70,7 @@
         <td class="num">{{ ch.amount | money }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="4" class="muted">Lectura inicial: {{ connection.initial_reading }} m³. Aun no hay lecturas mensuales.</td></tr>
+      <tr><td colspan="4" class="muted">Lectura inicial: {{ connection.initial_reading }} m³. Aún no hay lecturas mensuales.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -79,7 +79,7 @@
 <section class="card table-wrap">
   <h2>Pagos</h2>
   <table>
-    <thead><tr><th>Folio</th><th>Fecha</th><th>Recibio</th><th class="num">Monto</th></tr></thead>
+    <thead><tr><th>Folio</th><th>Fecha</th><th>Recibió</th><th class="num">Monto</th></tr></thead>
     <tbody>
       {% for p in payments %}
       <tr>

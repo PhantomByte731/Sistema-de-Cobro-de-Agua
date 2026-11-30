@@ -1,7 +1,7 @@
 """Proteccion CSRF sencilla para formularios HTML.
 
-Cada sesion recibe un token aleatorio. Todo POST debe enviarlo en el campo
-oculto `csrf_token`; si falta o no coincide, la peticion se rechaza con 400.
+Cada sesión recibe un token aleatorio. Todo POST debe enviarlo en el campo
+oculto `csrf_token`; si falta o no coincide, la petición se rechaza con 400.
 """
 import hmac
 import secrets

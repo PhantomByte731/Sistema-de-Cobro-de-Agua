@@ -21,7 +21,7 @@ def test_login_with_wrong_password_fails(client):
 
 def test_login_with_unknown_user_shows_same_message(client):
     resp = client.post("/login", data={"username": "nadie", "password": "x"})
-    assert "Usuario o contrasena incorrectos" in resp.get_data(as_text=True)
+    assert "Usuario o contraseña incorrectos" in resp.get_data(as_text=True)
 
 
 def test_login_success_creates_session(client):

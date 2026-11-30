@@ -6,10 +6,10 @@
   <p class="muted">Titular: {{ customer.full_name }}</p>
   <form class="stack" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Numero de toma
+    <label>Número de toma
       <input name="connection_number" value="{{ connection.connection_number }}" placeholder="T-010" maxlength="20" required>
     </label>
-    <label>Numero de medidor
+    <label>Número de medidor
       <input name="meter_number" value="{{ connection.meter_number }}" placeholder="MED-1010" maxlength="30" required>
     </label>
     <label>Lectura inicial del medidor (m³)

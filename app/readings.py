@@ -71,7 +71,7 @@ def new_reading(connection_id):
     if connection is None:
         abort(404)
     if connection["status"] != "activa":
-        flash("La toma esta suspendida; no se pueden capturar lecturas.", "error")
+        flash("La toma está suspendida; no se pueden capturar lecturas.", "error")
         return redirect(url_for("customers.connection_detail", connection_id=connection_id))
 
     tariff_row = get_current_tariff()
@@ -83,7 +83,7 @@ def new_reading(connection_id):
             period = validate_new_reading_period(request.form.get("period"), last_period)
             value_text = request.form.get("value_m3", "").strip()
             if not value_text.isdigit():
-                raise BillingError("La lectura debe ser un numero entero de m³.")
+                raise BillingError("La lectura debe ser un número entero de m³.")
             value = int(value_text)
             consumption = calculate_consumption(last_value, value)
             amount = calculate_charge(consumption, tariff_from_row(tariff_row))

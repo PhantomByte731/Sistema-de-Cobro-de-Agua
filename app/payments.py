@@ -39,7 +39,7 @@ def index():
                       (search, search), one=True)
         if found:
             return redirect(url_for("payments.new_payment", connection_id=found["id"]))
-        flash(f"No se encontro la toma o medidor '{search}'.", "error")
+        flash(f"No se encontró la toma o medidor '{search}'.", "error")
 
     recent = query(
         """SELECT p.id, p.amount, p.paid_at, c.connection_number, cu.full_name,
@@ -61,8 +61,8 @@ def new_payment(connection_id):
 
     if request.method == "POST":
         try:
-            # Termina la transaccion de la lectura anterior para que el saldo se
-            # lea despues de obtener el bloqueo y no de una "foto" vieja.
+            # Termina la transacción de la lectura anterior para que el saldo se
+            # lea después de obtener el bloqueo y no de una "foto" vieja.
             rollback()
             connection = connection_with_balance(connection_id, lock=True)
             amount = validate_payment(request.form.get("amount", ""), connection["balance"])
@@ -98,7 +98,7 @@ def receipt(payment_id):
     if payment is None:
         abort(404)
 
-    # Saldo justo despues de este pago (cargos hasta esa fecha - pagos hasta este folio)
+    # Saldo justo después de este pago (cargos hasta esa fecha - pagos hasta este folio)
     balance_after = query(
         """SELECT
              (SELECT COALESCE(SUM(amount), 0) FROM charges

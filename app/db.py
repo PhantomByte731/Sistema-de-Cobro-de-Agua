@@ -1,7 +1,7 @@
 """Acceso a MySQL con SQL escrito a mano.
 
 Todas las consultas usan parametros (%s) para evitar inyeccion SQL.
-Se abre una conexion por peticion y se cierra al terminar.
+Se abre una conexion por petición y se cierra al terminar.
 """
 import pymysql
 from flask import current_app, g

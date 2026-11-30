@@ -1,7 +1,7 @@
 """Reglas de negocio del cobro de agua.
 
-Este modulo no toca la base de datos ni Flask: son funciones puras,
-faciles de probar con pytest.
+Este módulo no toca la base de datos ni Flask: son funciones puras,
+fáciles de probar con pytest.
 
 Formula de tarifa (valores configurables por el administrador):
     consumo <= base_m3  ->  cobro = base_fee
@@ -18,7 +18,7 @@ PERIOD_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 
 class BillingError(ValueError):
-    """Error de validacion con un mensaje listo para mostrar al usuario."""
+    """Error de validación con un mensaje listo para mostrar al usuario."""
 
 
 @dataclass(frozen=True)
@@ -29,13 +29,13 @@ class Tariff:
 
 
 def to_money(value):
-    """Convierte a Decimal con 2 decimales. Lanza BillingError si no es un numero valido."""
+    """Convierte a Decimal con 2 decimales. Lanza BillingError si no es un número válido."""
     try:
         amount = Decimal(str(value).strip())
     except (InvalidOperation, AttributeError):
-        raise BillingError("El monto no es un numero valido.") from None
+        raise BillingError("El monto no es un número válido.") from None
     if not amount.is_finite():
-        raise BillingError("El monto no es un numero valido.")
+        raise BillingError("El monto no es un número válido.")
     return amount.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
@@ -89,7 +89,7 @@ def validate_new_reading_period(period, last_period):
 
 
 def unpaid_periods(charges, total_paid):
-    """Reparte los pagos sobre los cargos, del mes mas antiguo al mas reciente (FIFO).
+    """Reparte los pagos sobre los cargos, del mes más antiguo al más reciente (FIFO).
 
     charges: iterable de (periodo, monto). Devuelve los meses con saldo pendiente.
     """

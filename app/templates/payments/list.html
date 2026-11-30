@@ -6,7 +6,7 @@
 <section class="card">
   <h2>Cobrar</h2>
   <form class="inline" method="get">
-    <label>Numero de toma o medidor
+    <label>Número de toma o medidor
       <input name="q" value="{{ search }}" placeholder="T-001 o MED-1001" required autofocus>
     </label>
     <button class="btn" type="submit">Buscar</button>
@@ -14,10 +14,10 @@
 </section>
 
 <section class="card table-wrap">
-  <h2>Ultimos pagos</h2>
+  <h2>Últimos pagos</h2>
   <table>
     <thead>
-      <tr><th>Folio</th><th>Fecha</th><th>Toma</th><th>Titular</th><th>Recibio</th><th class="num">Monto</th><th></th></tr>
+      <tr><th>Folio</th><th>Fecha</th><th>Toma</th><th>Titular</th><th>Recibió</th><th class="num">Monto</th><th></th></tr>
     </thead>
     <tbody>
       {% for p in payments %}
@@ -31,7 +31,7 @@
         <td><a href="{{ url_for('payments.receipt', payment_id=p.id) }}">Recibo</a></td>
       </tr>
       {% else %}
-      <tr><td colspan="7" class="muted">Aun no hay pagos.</td></tr>
+      <tr><td colspan="7" class="muted">Aún no hay pagos.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -1,4 +1,4 @@
-"""Padron: titulares del servicio y sus tomas de agua.
+"""Padrón: titulares del servicio y sus tomas de agua.
 
 El cajero puede consultar; solo el administrador da de alta, edita o suspende.
 """
@@ -27,7 +27,7 @@ def validate_customer(form):
     elif len(data["full_name"]) > 120:
         errors.append("El nombre no debe pasar de 120 caracteres.")
     if data["phone"] and not PHONE_RE.match(data["phone"]):
-        errors.append("El telefono solo puede tener numeros, espacios, + y guiones (7 a 20).")
+        errors.append("El teléfono solo puede tener números, espacios, + y guiones (7 a 20).")
     return data, errors
 
 
@@ -39,11 +39,11 @@ def validate_connection(form):
     }
     errors = []
     if not data["connection_number"]:
-        errors.append("El numero de toma es obligatorio.")
+        errors.append("El número de toma es obligatorio.")
     if not data["meter_number"]:
-        errors.append("El numero de medidor es obligatorio.")
+        errors.append("El número de medidor es obligatorio.")
     if not data["initial_reading"].isdigit():
-        errors.append("La lectura inicial debe ser un numero entero mayor o igual a 0.")
+        errors.append("La lectura inicial debe ser un número entero mayor o igual a 0.")
     else:
         data["initial_reading"] = int(data["initial_reading"])
     return data, errors
@@ -133,7 +133,7 @@ def edit_customer(customer_id):
 @role_required("admin")
 def toggle_customer(customer_id):
     customer = get_customer_or_404(customer_id)
-    # Baja logica: no se borra para conservar el historial de cobros
+    # Baja lógica: no se borra para conservar el historial de cobros
     execute("UPDATE customers SET active = NOT active WHERE id = %s", (customer_id,))
     commit()
     flash("Titular dado de baja." if customer["active"] else "Titular reactivado.", "info")
@@ -163,7 +163,7 @@ def new_connection(customer_id):
                 return redirect(url_for("customers.connection_detail", connection_id=new_id))
             except pymysql.err.IntegrityError:
                 rollback()
-                errors.append("Ya existe una toma con ese numero o ese medidor.")
+                errors.append("Ya existe una toma con ese número o ese medidor.")
         for error in errors:
             flash(error, "error")
     return render_template("connections/form.html", customer=customer, connection=data)

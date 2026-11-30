@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Padron{% endblock %}
+{% block title %}Padrón{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Padron de usuarios</h1>
+  <h1>Padrón de usuarios</h1>
   {% if g.user.role == 'admin' %}
     <a class="btn" href="{{ url_for('customers.new_customer') }}">+ Nuevo titular</a>
   {% endif %}
@@ -21,7 +21,7 @@
 <section class="card table-wrap">
   <table>
     <thead>
-      <tr><th>Titular</th><th>Telefono</th><th class="num">Tomas</th><th class="num">Saldo</th><th>Estado</th></tr>
+      <tr><th>Titular</th><th>Teléfono</th><th class="num">Tomas</th><th class="num">Saldo</th><th>Estado</th></tr>
     </thead>
     <tbody>
       {% for c in customers %}

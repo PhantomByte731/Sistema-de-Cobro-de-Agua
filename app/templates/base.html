@@ -13,7 +13,7 @@
     <nav class="menu">
       {% for endpoint, label in nav_items %}
         <a href="{{ url_for(endpoint) }}"
-           class="{{ 'active' if request.endpoint and request.endpoint.split('.')[0] == endpoint.split('.')[0] }}">{{ label }}</a>
+           class="{{ 'active' if endpoint == nav_active }}">{{ label }}</a>
       {% endfor %}
     </nav>
     {% endif %}
