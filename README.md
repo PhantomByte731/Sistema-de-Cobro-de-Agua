@@ -31,6 +31,7 @@ Este sistema reúne todo eso en un solo lugar, con reglas claras y un historial 
 | **Adeudos** | Saldo por toma, cuántos meses debe y desde cuándo. |
 | **Recibo** | Recibo imprimible (o "Guardar como PDF" desde el navegador). |
 | **Reporte mensual** | m³ facturados, total facturado, total cobrado, pendiente del mes y lista de morosos. |
+| **Exportar a Excel** | Para la contabilidad: reporte mensual (resumen, cargos, pagos y morosos), adeudos, y corte de caja por rango de fechas (cada pago, total por día y total por cajero). Los totales usan fórmulas `=SUM()`. |
 | **Administración** | Cambio de tarifa con historial, y alta y baja de usuarios del sistema. |
 
 ### Fórmula de tarifa
@@ -126,8 +127,8 @@ flask --app app run --debug
 python -m pytest
 ```
 
-- **Pruebas unitarias** (no necesitan MySQL): la fórmula de tarifa con casos límite (10 y 11 m³), las lecturas fuera de orden, cómo se reparten los pagos entre meses, los montos inválidos (negativos, texto, `NaN`, sobrepago), las validaciones de formularios, el login, los permisos por rol y la protección CSRF.
-- **Prueba de punta a punta** con MySQL real (opcional): crea una base temporal `agua_test`, carga el esquema y los datos de ejemplo, abre todas las páginas, captura una lectura y registra pagos.
+- **Pruebas unitarias** (no necesitan MySQL): la fórmula de tarifa con casos límite (10 y 11 m³), las lecturas fuera de orden, cómo se reparten los pagos entre meses, los montos inválidos (negativos, texto, `NaN`, sobrepago), las validaciones de formularios, el login, los permisos por rol, la protección CSRF y los archivos de Excel (formatos, fórmulas de totales, inyección de fórmulas y rangos de fechas).
+- **Prueba de punta a punta** con MySQL real (opcional): crea una base temporal `agua_test`, carga el esquema y los datos de ejemplo, abre todas las páginas, descarga los tres Excel y compara sus montos con la base de datos, captura una lectura y registra pagos.
 
   ```powershell
   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
@@ -152,6 +153,7 @@ python -m pytest
 | **Contraseñas con hash** (Werkzeug), **token CSRF** en cada formulario y sesión nueva en cada login | Prácticas básicas de seguridad web. |
 | **Configuración por variables de entorno** | No hay secretos en el repositorio; `.env.example` sirve de plantilla. |
 | **Docker Compose con healthcheck** | La app espera a que MySQL termine de cargar los datos. MySQL no publica su puerto, y la app corre con gunicorn y un usuario sin privilegios. |
+| **Excel con openpyxl**, hojas descritas como datos (`app/exports.py`) | Cada reporte solo dice qué columnas lleva. El formato (moneda, fechas, filtros, encabezado fijo) y los totales con `=SUM()` se aplican en un solo lugar. El texto siempre se guarda como texto, para que un nombre que empiece con `=` no se convierta en fórmula (inyección de fórmulas). |
 | **CSS propio**, sin frameworks | Para practicar HTML y CSS a mano, con estilos especiales para impresión del recibo y los reportes. |
 | **Interfaz en español; código y commits en inglés** | Los usuarios finales hablan español; el código sigue la convención de la industria. |
 
@@ -179,7 +181,8 @@ El detalle está en [`db/schema.sql`](db/schema.sql).
 │   ├── customers.py     # padrón: titulares y tomas
 │   ├── readings.py      # lecturas y generación de cargos
 │   ├── payments.py      # pagos y recibos
-│   ├── reports.py       # adeudos y reporte mensual
+│   ├── reports.py       # adeudos, reporte mensual y corte de caja (pantalla y Excel)
+│   ├── exports.py       # generación de archivos .xlsx
 │   ├── admin.py         # tarifa y usuarios
 │   ├── templates/
 │   └── static/css/
@@ -194,7 +197,6 @@ El detalle está en [`db/schema.sql`](db/schema.sql).
 ## Próximas mejoras
 
 - Recargos configurables por mes vencido.
-- Exportar reportes a CSV.
 - Integración continua con GitHub Actions (pruebas con un servicio MySQL).
 - Paginación del padrón y del historial de pagos.
 
