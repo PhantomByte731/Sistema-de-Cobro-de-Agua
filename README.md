@@ -60,17 +60,29 @@ El administrador puede cambiar los tres valores (cuota base, m³ incluidos y pre
 
 ## Capturas
 
-> Las capturas están en [`docs/screenshots/`](docs/screenshots/).
+Tomadas de la app corriendo en Docker con los datos de ejemplo.
 
-| Inicio | Registrar pago | Recibo |
-|---|---|---|
-| ![Inicio](docs/screenshots/dashboard.png) | ![Pago](docs/screenshots/pago.png) | ![Recibo](docs/screenshots/recibo.png) |
+**Inicio**
+
+![Inicio](docs/screenshots/dashboard.png)
+
+**Lecturas del mes**
+
+![Lecturas](docs/screenshots/lecturas.png)
+
+**Adeudos**
+
+![Adeudos](docs/screenshots/adeudos.png)
+
+| Registrar pago | Recibo imprimible |
+|---|---|
+| ![Pago](docs/screenshots/pago.png) | ![Recibo](docs/screenshots/recibo.png) |
 
 ## Cómo correrlo
 
 ### Opción 1: Docker (recomendada)
 
-Requisitos: [Docker Desktop](https://www.docker.com/products/docker-desktop/) o Docker Engine con Compose.
+Requisitos: [Docker Desktop](https://www.docker.com/products/docker-desktop/), o Docker Engine con Compose (en Linux o en WSL 2; así se probó este proyecto).
 
 ```bash
 git clone https://github.com/PhantomByte731/sistema-cobro-agua.git
