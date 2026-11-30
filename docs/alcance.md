@@ -1,6 +1,6 @@
 # Alcance v1 — Sistema de Cobro de Agua Potable
 
-Proyecto de portafolio para GitHub (`PhantomByte731/sistema-cobro-agua`).
+Proyecto de portafolio para GitHub (`PhantomByte731/Sistema-de-Cobro-de-Agua`).
 **Todos los datos son ficticios.** No hay nombres, direcciones ni cobros reales de ninguna comunidad.
 
 ---
@@ -124,5 +124,5 @@ sistema-cobro-agua/
 
 ## 9. Pendiente de confirmar
 
-- Nombre del repo: `sistema-cobro-agua` (propuesto).
+- Nombre del repo: `Sistema-de-Cobro-de-Agua`.
 - Licencia: MIT (propuesta).

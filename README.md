@@ -101,8 +101,8 @@ Tomadas de la app corriendo en Docker con los datos de ejemplo.
 Requisitos: [Docker Desktop](https://www.docker.com/products/docker-desktop/), o Docker Engine con Compose (en Linux o en WSL 2; así se probó este proyecto).
 
 ```bash
-git clone https://github.com/PhantomByte731/sistema-cobro-agua.git
-cd sistema-cobro-agua
+git clone https://github.com/PhantomByte731/Sistema-de-Cobro-de-Agua.git
+cd Sistema-de-Cobro-de-Agua
 cp .env.example .env        # en PowerShell: Copy-Item .env.example .env
 # Edita .env y cambia las contraseñas y la SECRET_KEY
 docker compose up -d --build
