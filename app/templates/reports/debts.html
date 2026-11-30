@@ -4,7 +4,8 @@
 <div class="page-head">
   <h1>Adeudos</h1>
   <div class="actions no-print">
-    <a class="btn btn-secondary" href="{{ url_for('reports.debts_export') }}">⬇ Excel</a>
+    <a class="btn btn-secondary" href="{{ url_for('reports.debts_export', fmt='xlsx') }}">⬇ Excel</a>
+    <a class="btn btn-secondary" href="{{ url_for('reports.debts_export', fmt='pdf') }}">⬇ PDF</a>
     <button class="btn btn-secondary" type="button" onclick="window.print()">Imprimir</button>
   </div>
 </div>

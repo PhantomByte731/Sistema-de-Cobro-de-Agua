@@ -8,10 +8,12 @@ Se omite por defecto. Para correrla (crea y borra la base `agua_test`):
 """
 import os
 from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 
 import pymysql
 import pytest
+from openpyxl import load_workbook
 
 from app import create_app
 
@@ -77,42 +79,79 @@ def fetch_one(sql, params=()):
     "/", "/customers", "/customers?q=T-001", "/customers/1", "/connections/4",
     "/readings?period=2026-11", "/payments", "/reports/debts",
     "/reports/monthly?period=2026-11", "/admin/tariff", "/admin/users",
-    "/payments/1/receipt",
+    "/payments/1/receipt", "/connections/4/card?year=2026",
 ])
 def test_pages_render(client, url):
     assert client.get(url).status_code == 200
 
 
-@pytest.mark.parametrize("url, sheets", [
-    ("/reports/debts/export.xlsx", ["Adeudos"]),
-    ("/reports/monthly/export.xlsx?period=2026-11",
-     ["Resumen", "Cargos 2026-11", "Pagos 2026-11", "Morosos"]),
-    ("/reports/cash/export.xlsx?start=2026-10-01&end=2026-11-30",
-     ["Pagos", "Por día", "Por cajero"]),
-])
-def test_excel_exports(client, url, sheets):
-    from io import BytesIO
+def test_seed_charges_follow_the_tariff(client):
+    from app.billing import Tariff, calculate_charge
+    tariff = Tariff.from_row(fetch_one("SELECT * FROM tariffs WHERE id = 1"))
+    conn = pymysql.connect(**db_settings(), database=TEST_DB, cursorclass=pymysql.cursors.DictCursor)
+    with conn.cursor() as cur:
+        cur.execute("SELECT consumption_m3, amount FROM charges")
+        rows = cur.fetchall()
+    conn.close()
+    assert rows and all(calculate_charge(r["consumption_m3"], tariff) == r["amount"] for r in rows)
 
-    from openpyxl import load_workbook
-    resp = client.get(url)
+
+EXPORTS = [
+    ("/reports/debts/export", ["Adeudos"]),
+    ("/reports/monthly/export", ["Resumen", "Lecturas 2026-11", "Pagos 2026-11", "Morosos"]),
+    ("/reports/cash/export", ["Pagos", "Por día", "Por cajero"]),
+    ("/connections/4/card", ["Tarjeta 2026"]),
+]
+QUERY = {"/reports/monthly/export": "?period=2026-11",
+         "/reports/cash/export": "?start=2026-10-01&end=2026-11-30",
+         "/connections/4/card": "?year=2026"}
+
+
+@pytest.mark.parametrize("url, sheets", EXPORTS)
+def test_excel_exports(client, url, sheets):
+    resp = client.get(f"{url}.xlsx{QUERY.get(url, '')}")
     assert resp.status_code == 200
     assert resp.mimetype.endswith("spreadsheetml.sheet")
     assert "attachment" in resp.headers["Content-Disposition"]
     wb = load_workbook(BytesIO(resp.data))
     assert wb.sheetnames == sheets
-    assert wb[sheets[0]].max_row > 3  # titulo, encabezados y datos
+    assert wb[sheets[0]]["A1"].value  # encabezado institucional
+
+
+@pytest.mark.parametrize("url, _sheets", EXPORTS)
+def test_pdf_exports(client, url, _sheets):
+    resp = client.get(f"{url}.pdf{QUERY.get(url, '')}")
+    assert resp.status_code == 200
+    assert resp.mimetype == "application/pdf"
+    assert resp.data.startswith(b"%PDF")
+
+
+def table_rows(ws, first_header):
+    """Renglones de datos debajo del encabezado de la tabla (sin la fila TOTAL)."""
+    top = next(c.row for c in ws["A"] if c.value == first_header)
+    return [r for r in ws.iter_rows(min_row=top + 1, values_only=True)
+            if r[0] not in (None, "TOTAL") and not str(r[0]).startswith(("Generado", "Los pagos"))]
 
 
 def test_monthly_export_matches_database(client):
-    from io import BytesIO
-
-    from openpyxl import load_workbook
     wb = load_workbook(BytesIO(client.get("/reports/monthly/export.xlsx?period=2026-10").data))
-    ws = wb["Cargos 2026-10"]
-    amounts = [row[4] for row in ws.iter_rows(min_row=4, values_only=True)
-               if isinstance(row[4], (int, float))]
-    expected = fetch_one("SELECT SUM(amount) AS t FROM charges WHERE period = '2026-10'")["t"]
-    assert Decimal(str(sum(amounts))) == expected
+    rows = table_rows(wb["Lecturas 2026-10"], "No. tarjeta")
+    expected = fetch_one("SELECT SUM(amount) AS t, COUNT(*) AS n FROM charges WHERE period = '2026-10'")
+    assert len(rows) == expected["n"]
+    assert Decimal(str(sum(r[5] for r in rows))).quantize(Decimal("0.01")) == expected["t"]
+    for r in rows:   # lectura actual - lectura anterior = consumo
+        assert r[3] - r[2] == r[4]
+
+
+def test_card_matches_database(client):
+    wb = load_workbook(BytesIO(client.get("/connections/4/card.xlsx?year=2026").data))
+    rows = table_rows(wb["Tarjeta 2026"], "Mes")
+    assert [r[0] for r in rows] == ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
+                                    "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+    billed = fetch_one("SELECT SUM(amount) AS t FROM charges "
+                       "WHERE connection_id = 4 AND period LIKE %s", ("2026-%",))["t"]
+    assert Decimal(str(sum(r[3] or 0 for r in rows))).quantize(Decimal("0.01")) == billed
+    assert rows[0][7] == "Pagado" and rows[-1][1] is None   # diciembre aun sin lectura
 
 
 def test_capture_reading_generates_charge(client):

@@ -6,6 +6,7 @@
     <span class="badge {{ 'badge-ok' if connection.status == 'activa' else 'badge-warn' }}">{{ connection.status }}</span>
   </h1>
   <div class="actions">
+    <a class="btn btn-secondary" href="{{ url_for('cards.card', connection_id=connection.id) }}">Tarjeta anual</a>
     {% if connection.balance > 0 %}
       <a class="btn" href="{{ url_for('payments.new_payment', connection_id=connection.id) }}">Registrar pago</a>
     {% endif %}

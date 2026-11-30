@@ -9,7 +9,7 @@
   <p>{{ current.description }} <span class="muted">(desde {{ current.valid_from.strftime('%d/%m/%Y') }})</span></p>
   <div class="table-wrap">
     <table>
-      <thead><tr>{% for e in examples %}<th class="num">{{ e.m3 }} m³</th>{% endfor %}</tr></thead>
+      <thead><tr>{% for e in examples %}<th class="num" style="text-transform:none">{{ e.m3 }} m³</th>{% endfor %}</tr></thead>
       <tbody><tr>{% for e in examples %}<td class="num">{{ e.amount | money }}</td>{% endfor %}</tr></tbody>
     </table>
   </div>

@@ -4,3 +4,4 @@ cryptography==45.0.7
 python-dotenv==1.1.1
 gunicorn==23.0.0
 openpyxl==3.1.5
+fpdf2==2.8.3

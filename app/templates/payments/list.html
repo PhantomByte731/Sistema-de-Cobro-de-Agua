@@ -14,11 +14,12 @@
 </section>
 
 <section class="card">
-  <h2>Corte de caja en Excel</h2>
-  <form class="inline" method="get" action="{{ url_for('reports.cash_export') }}">
+  <h2>Corte de caja</h2>
+  <form class="inline" method="get" action="{{ url_for('reports.cash_export', fmt='xlsx') }}">
     <label>Desde <input type="date" name="start" value="{{ today }}" required></label>
     <label>Hasta <input type="date" name="end" value="{{ today }}" required></label>
-    <button class="btn btn-secondary" type="submit">⬇ Descargar .xlsx</button>
+    <button class="btn btn-secondary" type="submit">⬇ Excel</button>
+    <button class="btn btn-secondary" type="submit" formaction="{{ url_for('reports.cash_export', fmt='pdf') }}">⬇ PDF</button>
   </form>
   <p class="hint">Incluye cada pago, el total por día y el total por cajero.</p>
 </section>

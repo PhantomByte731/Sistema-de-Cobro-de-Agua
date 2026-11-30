@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Tarjeta {{ connection.connection_number }} · {{ year }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <h1>Tarjeta de control · {{ year }}</h1>
+  <div class="actions">
+    <form class="inline" method="get">
+      <input type="number" name="year" value="{{ year }}" min="2000" max="2100" style="width:6rem">
+      <button class="btn btn-secondary" type="submit">Ver año</button>
+    </form>
+    <a class="btn btn-secondary" href="{{ url_for('cards.card_export', connection_id=connection.id, fmt='xlsx', year=year) }}">⬇ Excel</a>
+    <a class="btn btn-secondary" href="{{ url_for('cards.card_export', connection_id=connection.id, fmt='pdf', year=year) }}">⬇ PDF</a>
+    <a class="btn btn-secondary" href="{{ url_for('customers.connection_detail', connection_id=connection.id) }}">Ver toma</a>
+  </div>
+</div>
+
+<article class="card water-card">
+  <header class="water-card-head">
+    <div class="org">{{ config.COMMITTEE_NAME }}</div>
+    <div class="muted">{{ config.COMMITTEE_PLACE }}</div>
+  </header>
+
+  <dl class="water-card-info">
+    <div><dt>Nombre</dt><dd>{{ connection.full_name }}</dd></div>
+    <div><dt>No. tarjeta</dt><dd>{{ connection.connection_number }}</dd></div>
+    <div><dt>No. medidor</dt><dd>{{ connection.meter_number }}</dd></div>
+    <div><dt>Año</dt><dd>{{ year }}</dd></div>
+  </dl>
+
+  <div class="table-wrap">
+    <table class="ledger">
+      <thead>
+        <tr><th>Mes</th><th class="num">Lectura</th><th class="num">Consumo</th><th class="num">Importe</th>
+            <th>Fecha de pago</th><th>Recibió</th><th class="num">Recargos</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.month }}</td>
+          <td class="num">{{ r.value_m3 if r.value_m3 is not none }}</td>
+          <td class="num">{{ r.consumption_m3 if r.consumption_m3 is not none }}</td>
+          <td class="num">{{ r.amount | money if r.amount is not none }}</td>
+          <td>{{ r.paid_on.strftime('%d/%m/%Y') if r.paid_on }}</td>
+          <td>{{ r.received_by or '' }}</td>
+          <td class="num">{{ r.surcharge | money if r.surcharge is not none }}</td>
+          <td>
+            {% if r.status == 'Pagado' %}<span class="badge badge-ok">Pagado</span>
+            {% elif r.status == 'Pendiente' %}<span class="badge badge-danger">Pendiente</span>
+            {% elif r.status %}<span class="badge badge-warn">{{ r.status }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>TOTAL</th><th></th>
+          <th class="num">{{ rows | selectattr('consumption_m3') | map(attribute='consumption_m3') | sum }}</th>
+          <th class="num">{{ billed | money }}</th>
+          <th colspan="3">Pendiente del año: {{ pending | money }}</th>
+          <th></th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="hint">Los pagos se aplican primero al mes más antiguo. La fecha de pago es el día en que el mes quedó liquidado.</p>
+</article>
+{% endblock %}

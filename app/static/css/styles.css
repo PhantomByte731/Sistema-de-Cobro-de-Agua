@@ -167,6 +167,15 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .receipt .total { font-size: 1.4rem; text-align: right; }
 .receipt .footer { margin-top: 2rem; font-size: .8rem; color: var(--muted); text-align: center; }
 
+/* --- Tarjeta de control (version digital de la tarjeta de papel) --- */
+.water-card-head { text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: .5rem; margin-bottom: 1rem; }
+.water-card-head .org { font-size: 1.2rem; font-weight: 700; color: var(--primary); text-transform: uppercase; }
+.water-card-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .5rem 1rem; margin: 0 0 1rem; }
+.water-card-info dt { color: var(--muted); font-size: .8rem; }
+.water-card-info dd { margin: 0; font-weight: 600; }
+table.ledger td, table.ledger th { border: 1px solid var(--border); }
+table.ledger tfoot th { background: #eef3f8; color: var(--text); text-transform: none; font-size: .9rem; }
+
 @media print {
   body { background: #fff; }
   .no-print { display: none !important; }

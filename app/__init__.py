@@ -31,6 +31,9 @@ def create_app(test_config=None):
         DB_NAME=os.environ.get("DB_NAME", "agua_db"),
         DB_USER=os.environ.get("DB_USER", "agua_app"),
         DB_PASSWORD=os.environ.get("DB_PASSWORD", ""),
+        # Encabezado de recibos, tarjetas y reportes
+        COMMITTEE_NAME=os.environ.get("COMMITTEE_NAME", "Comisión de Agua Potable"),
+        COMMITTEE_PLACE=os.environ.get("COMMITTEE_PLACE", "Localidad de Ejemplo"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
     )
@@ -40,8 +43,9 @@ def create_app(test_config=None):
     db.init_app(app)
     security.init_app(app)
 
-    from . import admin, auth, customers, main, payments, readings, reports
+    from . import admin, auth, cards, customers, main, payments, readings, reports
     app.register_blueprint(admin.bp)
+    app.register_blueprint(cards.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
     app.register_blueprint(customers.bp)

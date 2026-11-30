@@ -6,64 +6,98 @@ import pytest
 from openpyxl import load_workbook
 
 from app.billing import BillingError
-from app.exports import Column, Sheet, build_workbook, parse_date_range
+from app.exports import (Column, Document, Sheet, build_pdf, build_workbook, format_value,
+                         parse_date_range)
 
 COLUMNS = [
-    Column("Toma", "toma"),
+    Column("Tarjeta", "toma"),
     Column("Fecha", "fecha", "datetime"),
     Column("Consumo", "m3", "int", total=True),
     Column("Monto", "monto", "money", total=True),
 ]
 ROWS = [
-    {"toma": "T-001", "fecha": datetime(2026, 11, 3, 10, 30), "m3": 14, "monto": Decimal("70.00")},
-    {"toma": "T-002", "fecha": datetime(2026, 11, 4, 12, 0), "m3": 7, "monto": Decimal("50.00")},
+    {"toma": "081", "fecha": datetime(2026, 11, 3, 10, 30), "m3": 14, "monto": Decimal("70.00")},
+    {"toma": "082", "fecha": datetime(2026, 11, 4, 12, 0), "m3": 43, "monto": Decimal("231.00")},
 ]
 
 
-def open_sheet(sheets):
-    return load_workbook(BytesIO(build_workbook(sheets)))
+@pytest.fixture
+def ctx(app):
+    app.config.update(COMMITTEE_NAME="Comisión de Prueba", COMMITTEE_PLACE="Localidad X")
+    with app.test_request_context("/"):
+        yield
 
 
-def test_workbook_has_headers_data_and_formats():
-    ws = open_sheet([Sheet("Pagos", COLUMNS, ROWS)])["Pagos"]
-    assert [c.value for c in ws[1]] == ["Toma", "Fecha", "Consumo", "Monto"]
-    assert ws["A2"].value == "T-001"
-    assert ws["B2"].value == datetime(2026, 11, 3, 10, 30)
-    assert ws["D2"].value == 70
-    assert ws["D2"].number_format == '"$"#,##0.00'
-    assert ws.freeze_panes == "A2"
+def workbook(*sheets, title="Reporte de prueba"):
+    return load_workbook(BytesIO(build_workbook(Document(title, list(sheets)))))
 
 
-def test_totals_row_uses_sum_formulas():
-    ws = open_sheet([Sheet("Pagos", COLUMNS, ROWS)])["Pagos"]
-    assert ws["A4"].value == "Total"
-    assert ws["C4"].value == "=SUM(C2:C3)"
-    assert ws["D4"].value == "=SUM(D2:D3)"
-    assert ws["B4"].value is None
+def header_row(ws, text="Tarjeta"):
+    return next(c.row for c in ws["A"] if c.value == text)
 
 
-def test_heading_moves_table_down():
-    ws = open_sheet([Sheet("Pagos", COLUMNS, ROWS, heading="Corte de caja")])["Pagos"]
-    assert ws["A1"].value == "Corte de caja"
-    assert ws["A3"].value == "Toma"
-    assert ws["D6"].value == "=SUM(D4:D5)"
+def test_excel_has_institutional_header(ctx):
+    ws = workbook(Sheet("Pagos", COLUMNS, ROWS, heading="Noviembre 2026"))["Pagos"]
+    assert ws["A1"].value == "COMISIÓN DE PRUEBA"
+    assert ws["A2"].value == "Localidad X"
+    assert ws["A3"].value == "Reporte de prueba"
+    assert ws["A4"].value == "Noviembre 2026"
+    assert "A1:D1" in {str(r) for r in ws.merged_cells.ranges}
 
 
-def test_empty_sheet_has_no_totals_row():
-    ws = open_sheet([Sheet("Vacia", COLUMNS, [])])["Vacia"]
-    assert ws.max_row == 1
+def test_excel_table_data_formats_and_totals(ctx):
+    ws = workbook(Sheet("Pagos", COLUMNS, ROWS))["Pagos"]
+    top = header_row(ws)
+    assert [c.value for c in ws[top]] == ["Tarjeta", "Fecha", "Consumo", "Monto"]
+    first, last = top + 1, top + 2
+    assert ws[f"A{first}"].value == "081"
+    assert ws[f"B{first}"].value == datetime(2026, 11, 3, 10, 30)
+    assert ws[f"D{first}"].number_format == '"$"#,##0.00'
+    assert ws[f"A{last + 1}"].value == "TOTAL"
+    assert ws[f"D{last + 1}"].value == f"=SUM(D{first}:D{last})"
+    assert ws.freeze_panes == f"A{first}"
+    assert ws.print_title_rows == f"${top}:${top}"   # encabezado repetido al imprimir
 
 
-def test_text_that_looks_like_a_formula_is_kept_as_text():
+def test_excel_info_block_and_footer(ctx):
+    ws = workbook(Sheet("Tarjeta", COLUMNS, ROWS, info=[("Nombre", "Titular Ejemplo")]))["Tarjeta"]
+    labels = {c.value: c.row for c in ws["A"] if c.value}
+    assert ws[f"B{labels['Nombre:']}"].value == "Titular Ejemplo"
+    assert any(str(v).startswith("Generado el") for v in labels)
+
+
+def test_excel_empty_sheet_has_no_totals(ctx):
+    ws = workbook(Sheet("Vacia", COLUMNS, []))["Vacia"]
+    assert "TOTAL" not in [c.value for c in ws["A"]]
+
+
+def test_text_that_looks_like_a_formula_is_kept_as_text(ctx):
     rows = [{"toma": '=HYPERLINK("http://ejemplo.invalid","clic")', "m3": 1, "monto": 1}]
-    ws = open_sheet([Sheet("Pagos", COLUMNS, rows)])["Pagos"]
-    assert ws["A2"].data_type == "s"
-    assert ws["A2"].value.startswith("=HYPERLINK")
+    ws = workbook(Sheet("Pagos", COLUMNS, rows))["Pagos"]
+    cell = ws[f"A{header_row(ws) + 1}"]
+    assert cell.data_type == "s" and cell.value.startswith("=HYPERLINK")
 
 
-def test_long_sheet_names_are_truncated_to_excel_limit():
-    wb = open_sheet([Sheet("x" * 40, COLUMNS, ROWS)])
-    assert wb.sheetnames == ["x" * 31]
+def test_long_sheet_names_are_truncated_to_excel_limit(ctx):
+    assert workbook(Sheet("x" * 40, COLUMNS, ROWS)).sheetnames == ["x" * 31]
+
+
+def test_pdf_is_generated_with_accents_and_many_rows(ctx):
+    rows = ROWS * 60   # obliga a varias paginas con encabezado repetido
+    pdf = build_pdf(Document("Corte de caja", [Sheet("Pagos", COLUMNS, rows,
+                                                     info=[("Periodo", "Año 2026 — prueba")])]))
+    assert pdf.startswith(b"%PDF")
+    assert pdf.count(b"/Type /Page\n") + pdf.count(b"/Type /Page>") + pdf.count(b"/Type /Page ") >= 2
+
+
+@pytest.mark.parametrize("value, kind, expected", [
+    (Decimal("1234.5"), "money", "$1,234.50"),
+    (4631, "int", "4,631"),
+    (date(2026, 1, 25), "date", "25/01/2026"),
+    (None, "money", ""),
+])
+def test_pdf_value_formatting(value, kind, expected):
+    assert format_value(value, kind) == expected
 
 
 def test_date_range_defaults_to_today():
