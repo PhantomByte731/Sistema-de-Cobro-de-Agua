@@ -21,9 +21,3 @@ Thumbs.db
 
 # Logs
 *.log
-
-# Descargas del instalador de Windows (se obtienen con preparar_usb.bat)
-instalador/programas/*
-instalador/paquetes/*
-!instalador/programas/LEEME.txt
-!instalador/paquetes/LEEME.txt

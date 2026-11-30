@@ -121,17 +121,15 @@ Para empezar de cero, o después de actualizar el repositorio si cambió `db/sch
 
 El nombre de la comisión y la localidad que salen en recibos, tarjetas y reportes se configuran en `.env` con `COMMITTEE_NAME` y `COMMITTEE_PLACE`.
 
-### Opción 2: Instalación real en Windows (sin internet)
+### Opción 2: Instalación real en Windows
 
-Para usarlo en una presidencia o comisión hay un instalador en [`instalador/`](instalador/). Instala:
-- MySQL 8.4 como servicio de Windows, escuchando solo en la misma PC;
-- la app como tarea que arranca con Windows y no muestra ventana;
-- un respaldo diario automático con copia opcional en USB;
-- un ícono en el escritorio.
+Para usarlo en una presidencia o comisión, la guía [docs/instalacion-windows.md](docs/instalacion-windows.md) explica paso a paso:
+- qué instalar: Python 3.12 y MySQL 8.4, ambos instaladores oficiales;
+- cómo crear la base de datos;
+- cómo hacer que el sistema arranque solo con Windows, sin ventanas;
+- cómo programar un respaldo diario.
 
-Solo usa instaladores oficiales firmados y verifica sus firmas, para que el Control Inteligente de Aplicaciones de Windows 11 no tenga motivo para bloquearlo. También incluye scripts para restaurar, actualizar y desinstalar.
-
-Guía completa: [docs/instalacion-windows.md](docs/instalacion-windows.md).
+Funciona sin internet: el navegador se conecta a la misma PC.
 
 ### Opción 3: Local para desarrollo, sin Docker
 
@@ -192,7 +190,7 @@ python -m pytest
 | **Login obligatorio por defecto** y `@role_required` | Las páginas nuevas nacen protegidas; las acciones de admin se marcan explícitamente. |
 | **Contraseñas con hash** (Werkzeug), **token CSRF** en cada formulario y sesión nueva en cada login | Prácticas básicas de seguridad web. |
 | **Configuración por variables de entorno** | No hay secretos en el repositorio; `.env.example` sirve de plantilla. |
-| **Dos formas de desplegar** | Docker para desarrollo y demostración. Instalación nativa en Windows para uso real: en una presidencia la PC suele ser modesta, no tener internet estable y no tener a nadie que sepa reparar Docker. Ahí MySQL corre como servicio y la app con `waitress`, sin internet y con respaldos automáticos. |
+| **Dos formas de desplegar** | Docker para desarrollo y demostración. Instalación nativa en Windows para uso real: en una presidencia la PC suele ser modesta, no tener internet estable y no tener a nadie que sepa reparar Docker. Ahí MySQL corre como servicio de Windows y la app con `waitress` desde una tarea programada, sin internet y con un respaldo diario. |
 | **Docker Compose con healthcheck** | La app espera a que MySQL termine de cargar los datos. MySQL no publica su puerto, y la app corre con gunicorn y un usuario sin privilegios. |
 | **Tarifa escalonada como parámetros**, no como tabla de rangos | Seis valores reproducen exactamente la tarjeta de la comisión y siguen funcionando arriba de 90 m³ sin capturar rangos a mano. `charge_breakdown()` devuelve el desglose por rango, y la vista previa en el navegador usa la misma regla. |
 | **Fecha de pago por mes** con reparto FIFO (`allocate_payments`) | La tarjeta de papel anota en qué fecha se pagó cada mes. El sistema la obtiene aplicando los pagos, en orden, a los meses más antiguos; así cuadran los abonos parciales y los pagos de varios meses juntos. |
@@ -232,7 +230,7 @@ El detalle está en [`db/schema.sql`](db/schema.sql).
 │   ├── templates/
 │   └── static/css/
 ├── db/                  # schema.sql, base.sql (roles y tarifa) y seed.sql (ficticio)
-├── instalador/          # instalación nativa en Windows: .bat + scripts de PowerShell
+├── scripts/respaldo.ps1 # respaldo diario para la instalación en Windows
 ├── serve.py             # servidor waitress para Windows
 ├── tests/
 ├── docs/                # alcance y capturas

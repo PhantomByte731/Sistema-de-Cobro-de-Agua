@@ -1,4 +1,4 @@
-"""Comandos de consola. El instalador de Windows crea el primer administrador con:
+"""Comandos de consola. El primer administrador se crea con (docs/instalacion-windows.md, paso 7):
 
     flask --app app create-admin --username admin --full-name "Nombre"
 

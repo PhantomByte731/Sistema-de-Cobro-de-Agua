@@ -1,103 +1,187 @@
-# Instalación en Windows (uso real, sin internet)
+# Instalación en Windows (uso real)
 
-Docker sirve para desarrollo y para probar el proyecto. En la PC de una presidencia o comisión conviene una **instalación nativa**:
+Guía para instalar el sistema en la PC de una presidencia o comisión de agua. **No necesita internet para funcionar**: el navegador se conecta a la misma PC (`localhost`). Solo se necesita internet para descargar los programas la primera vez.
 
-- arranca sola con Windows;
-- no muestra ventanas que alguien pueda cerrar;
-- funciona **sin internet**: el navegador se conecta a la misma PC (`localhost`).
+## Qué hay que instalar
 
-## Qué instala
+| Programa | Versión | Dónde se descarga | Para qué |
+|---|---|---|---|
+| **Python** | 3.12 | [python.org/downloads/windows](https://www.python.org/downloads/windows/) → "Windows installer (64-bit)" | Ejecuta el sistema |
+| **MySQL Server** | 8.4 LTS | [dev.mysql.com/downloads/mysql](https://dev.mysql.com/downloads/mysql/) → versión 8.4 → "Windows (x86, 64-bit), MSI Installer" | Base de datos |
+| **El sistema** | — | En GitHub: botón **Code → Download ZIP** | — |
+| MySQL Workbench (opcional) | 8.0 | [dev.mysql.com/downloads/workbench](https://dev.mysql.com/downloads/workbench/) | Ver los datos con una interfaz gráfica |
 
-| Pieza | Cómo queda |
-|---|---|
-| **MySQL 8.4** (ZIP oficial de Oracle) | Servicio de Windows `CobroAguaMySQL`. Arranca solo y escucha **solo en 127.0.0.1**. |
-| **Python 3.12** (instalador oficial) | Para todos los usuarios. La app corre en un entorno propio (`venv`). |
-| **La app** con `waitress` | Tarea programada "al iniciar Windows", como `SYSTEM` y sin ventana. Si se cae, se reinicia cada minuto. |
-| **Respaldo diario** | Tarea a las 21:00. Si la PC estaba apagada, se hace al encenderla. Guarda 30 copias y, opcionalmente, una copia en USB o Google Drive. |
-| **Ícono "Cobro de Agua"** | En el escritorio de todos los usuarios. |
-| **Red local** (opcional) | Regla de firewall solo para redes privadas, para que otra PC de la oficina use el sistema. |
-
-Todo queda en `C:\CobroAgua`, con permisos solo para Administradores y SYSTEM:
-
-```
-C:\CobroAgua\
-├── sistema\     código de la app y su .env
-├── venv\        Python con las librerías
-├── mysql\       programa de MySQL
-├── datos\       base de datos
-├── config\      my.ini y contraseñas de MySQL
-├── respaldos\   agua_db_AAAA-MM-DD_HHMMSS_diario.zip
-├── logs\        servidor.log, mysql-error.log, respaldos.log
-└── scripts\     respaldo y restauración (los usan las tareas programadas)
-```
-
-## Por qué no es un `.exe`
-
-Windows 11 trae el **Control Inteligente de Aplicaciones**, que bloquea programas sin firma digital. Un `setup.exe` propio, hecho con PyInstaller o Inno Setup, quedaría bloqueado sin opción de "ejecutar de todas formas", y firmarlo cuesta cientos de dólares al año.
-
-Por eso el instalador **solo ejecuta programas firmados**:
-- Python, firmado por la Python Software Foundation;
-- MySQL, firmado por Oracle;
-- Visual C++, firmado por Microsoft.
-
-Los scripts **verifican esas firmas** antes de usarlos. El código del sistema son archivos `.py` que ejecuta el `python.exe` firmado. Los `.bat` llaman a PowerShell con `-ExecutionPolicy Bypass` solo para ese proceso; no cambian la configuración de seguridad de Windows.
+Son instaladores oficiales con firma digital, por lo que el Control Inteligente de Aplicaciones de Windows 11 normalmente los permite.
 
 ## Pasos
 
-### 1. En tu PC, con internet y una sola vez
+### 1. Instalar Python 3.12
 
-```powershell
-instalador\preparar_usb.bat
+1. Ejecuta el instalador.
+2. Marca **"Add python.exe to PATH"** y da clic en **Install Now**.
+3. Para comprobarlo, abre PowerShell y escribe:
+
+   ```powershell
+   py -3.12 --version
+   ```
+
+### 2. Instalar MySQL 8.4
+
+1. Ejecuta el instalador MSI con la opción **Typical**.
+2. Al terminar se abre **MySQL Configurator**. Deja estas opciones:
+   - Puerto: **3306**.
+   - Contraseña de `root`: elige una segura y **guárdala en un lugar seguro**.
+   - Marca **"Configure MySQL Server as a Windows Service"** y **"Start the MySQL Server at System Startup"**.
+3. Da clic en **Execute** y luego en **Finish**.
+
+Así MySQL arranca solo cada vez que se prende la PC.
+
+### 3. Copiar el sistema
+
+Descomprime el ZIP de GitHub y renombra la carpeta para que quede en:
+
+```
+C:\CobroAgua
 ```
 
-Descarga en `instalador\programas\` los instaladores oficiales (unos 300 MB) y en `instalador\paquetes\` las librerías de Python. Después copia **toda la carpeta del proyecto** a una USB.
+Adentro deben verse las carpetas `app`, `db` y `docs`, y el archivo `serve.py`.
 
-### 2. En la PC de la presidencia
+### 4. Crear la base de datos
 
-1. Copia la carpeta de la USB al disco.
-2. Clic derecho en `instalador\instalar.bat` → **Ejecutar como administrador**.
-3. Contesta:
-   - nombre de la comisión y localidad (salen en recibos y reportes);
-   - usuario y contraseña del administrador;
-   - si otras PCs de la oficina usarán el sistema;
-   - carpeta extra para copiar respaldos, por ejemplo `E:\RespaldosAgua` en una USB o una carpeta de Google Drive para escritorio.
-4. Al terminar, abre el ícono **Cobro de Agua** del escritorio.
+1. Abre **MySQL 8.4 Command Line Client** desde el menú Inicio y escribe la contraseña de `root`.
+2. Copia y pega esto, cambiando `UNA-CONTRASEÑA-SEGURA`:
 
-La contraseña de `root` de MySQL se genera al azar y queda en `C:\CobroAgua\config\root.cnf`. Guárdala en un lugar seguro.
-
-### Para probar antes de usarlo en serio
-
-Desde una terminal abierta como administrador:
-
-```powershell
-instalador\instalar.bat -Demo
+```sql
+CREATE DATABASE agua_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'agua_app'@'localhost' IDENTIFIED BY 'UNA-CONTRASEÑA-SEGURA';
+GRANT ALL PRIVILEGES ON agua_db.* TO 'agua_app'@'localhost';
+USE agua_db;
+SOURCE C:/CobroAgua/db/schema.sql;
+SOURCE C:/CobroAgua/db/base.sql;
 ```
 
-Carga los datos de ejemplo ficticios. Después desinstala con `desinstalar.bat` y borra los datos antes de instalar de verdad.
+`base.sql` carga los roles y la tarifa de la comisión. **No cargues `seed.sql`** en una instalación real: son datos de ejemplo.
 
-## Operación diaria
+### 5. Instalar las librerías de Python
 
-| Momento | Qué pasa |
+Abre PowerShell y ejecuta:
+
+```powershell
+cd C:\CobroAgua
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+### 6. Configurar
+
+1. Copia `.env.example` como `.env`:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Ábrelo con el Bloc de notas (`notepad .env`) y cambia:
+
+   | Variable | Valor |
+   |---|---|
+   | `SECRET_KEY` | Una clave al azar. Se genera con `.venv\Scripts\python -c "import secrets; print(secrets.token_hex(32))"`. |
+   | `COMMITTEE_NAME` / `COMMITTEE_PLACE` | Nombre de la comisión y localidad (salen en recibos y reportes). |
+   | `DB_HOST` | `localhost` |
+   | `DB_PASSWORD` | La contraseña de `agua_app` del paso 4. |
+   | `APP_HOST` | `127.0.0.1` si solo se usa en esta PC; `0.0.0.0` si otras PCs de la oficina también lo usarán. |
+
+### 7. Crear el usuario administrador y probar
+
+```powershell
+.venv\Scripts\python -m flask --app app create-admin --username admin --full-name "Tu nombre"
+.venv\Scripts\python serve.py
+```
+
+1. Abre <http://localhost:8000> en el navegador e inicia sesión.
+2. Desde **Usuarios** crea las cuentas de los cajeros.
+3. Para detener la prueba, presiona `Ctrl + C` en PowerShell.
+
+### 8. Que arranque solo con Windows
+
+Así no hay ninguna ventana que alguien pueda cerrar por error. Abre **PowerShell como administrador** y ejecuta:
+
+```powershell
+$accion   = New-ScheduledTaskAction -Execute "C:\CobroAgua\.venv\Scripts\pythonw.exe" -Argument "C:\CobroAgua\serve.py" -WorkingDirectory "C:\CobroAgua"
+$opciones = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable
+Register-ScheduledTask -TaskName "Cobro de Agua" -Action $accion -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $opciones -User "SYSTEM" -RunLevel Highest
+Start-ScheduledTask -TaskName "Cobro de Agua"
+```
+
+- `pythonw.exe` corre sin ventana.
+- `-ExecutionTimeLimit 0` evita que Windows lo detenga a los 3 días.
+- Si el sistema falla, se reinicia cada minuto.
+
+Para el acceso directo: en el escritorio, clic derecho → **Nuevo → Acceso directo** → escribe `http://localhost:8000` → nómbralo **Cobro de Agua**.
+
+**Si otras PCs de la oficina lo usarán:** pusiste `APP_HOST=0.0.0.0`; ahora permite el puerto en el firewall, solo para redes privadas. En PowerShell como administrador:
+
+```powershell
+New-NetFirewallRule -DisplayName "Cobro de Agua" -Direction Inbound -Protocol TCP -LocalPort 8000 -Profile Private -Action Allow
+```
+
+Desde las otras PCs se entra con `http://IP-DE-ESTA-PC:8000`. La IP se ve con `ipconfig`.
+
+### 9. Respaldo diario automático (muy recomendado)
+
+1. Crea el archivo `C:\CobroAgua\respaldo.cnf` con la contraseña de `agua_app`:
+
+   ```ini
+   [client]
+   user=agua_app
+   password=UNA-CONTRASEÑA-SEGURA
+   host=localhost
+   ```
+
+2. Programa el respaldo todos los días a las 21:00. Si la PC estaba apagada a esa hora, se hace al encenderla. En PowerShell como administrador:
+
+   ```powershell
+   $accion   = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File C:\CobroAgua\scripts\respaldo.ps1"
+   $opciones = New-ScheduledTaskSettingsSet -StartWhenAvailable
+   Register-ScheduledTask -TaskName "Cobro de Agua - Respaldo" -Action $accion -Trigger (New-ScheduledTaskTrigger -Daily -At "21:00") -Settings $opciones -User "SYSTEM" -RunLevel Highest
+   Start-ScheduledTask -TaskName "Cobro de Agua - Respaldo"
+   ```
+
+3. Revisa que aparezca un archivo `agua_db_...sql` en `C:\CobroAgua\respaldos`. Se guardan 30 días.
+4. Cada semana copia esa carpeta a una USB o a Google Drive. Si la PC se daña, es lo único que salva los datos.
+
+**Para restaurar un respaldo**, en la consola **cmd** (no PowerShell):
+
+```bat
+"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p agua_db < C:\CobroAgua\respaldos\agua_db_2026-11-30_2100.sql
+```
+
+## Actualizar a una versión nueva
+
+1. Haz un respaldo (paso 9).
+2. Detén el sistema:
+
+   ```powershell
+   Stop-ScheduledTask -TaskName "Cobro de Agua"
+   ```
+
+3. Reemplaza las carpetas `app` y `db` y el archivo `serve.py` con los de la versión nueva. **No borres `.env` ni `respaldo.cnf`.**
+4. Actualiza las librerías:
+
+   ```powershell
+   .venv\Scripts\python -m pip install -r requirements.txt
+   ```
+
+5. Arranca de nuevo:
+
+   ```powershell
+   Start-ScheduledTask -TaskName "Cobro de Agua"
+   ```
+
+## Si algo falla
+
+| Problema | Qué revisar |
 |---|---|
-| Al prender la PC | MySQL y el sistema arrancan solos. El cajero abre el ícono. |
-| Durante el día | Captura de lecturas, cobros, recibos y tarjetas. |
-| Al cerrar caja | Pagos → Corte de caja → PDF, y se compara con el efectivo. |
-| 21:00 | Respaldo automático, con copia en la USB si está conectada. |
-| Cada mes | Probar `restaurar.bat` con un respaldo reciente en otra PC o en una prueba con `-Demo`. |
-
-## Mantenimiento
-
-| Tarea | Cómo |
-|---|---|
-| Respaldo inmediato | `respaldar_ahora.bat` |
-| Volver a un respaldo | `restaurar.bat`: muestra la lista, pide escribir `RESTAURAR` y antes guarda un respaldo de lo actual. |
-| Nueva versión | Copia la carpeta nueva y corre `actualizar.bat`: respalda, cambia el código, aplica `db\migrations\*.sql` pendientes y arranca. No borra datos. |
-| Quitar el sistema | `desinstalar.bat`: deja un respaldo final en el escritorio y conserva `C:\CobroAgua` salvo que se pida borrarla. |
-| Si no abre | Revisa `C:\CobroAgua\logs\servidor.log` y `mysql-error.log`. Para reiniciarlo sin reiniciar la PC: Programador de tareas → `CobroAgua` → `Servidor` → Ejecutar. |
-
-## Seguridad
-
-- MySQL solo acepta conexiones de la misma PC (`bind-address=127.0.0.1`).
-- La app usa un usuario de MySQL con permisos solo sobre `agua_db`, no `root`.
-- Las contraseñas se generan al azar y solo Administradores y SYSTEM pueden leerlas.
-- Si se habilita la red local, el puerto se abre solo en redes **privadas**, nunca en públicas.
+| La página no abre | En PowerShell (dentro de `C:\CobroAgua`) corre `.venv\Scripts\python serve.py` para ver el error en pantalla. |
+| "Can't connect to MySQL" | Servicios de Windows (`services.msc`) → que **MySQL84** esté "En ejecución". |
+| "Access denied" | Que `DB_PASSWORD` en `.env` sea la de `agua_app`. |
+| Otras PCs no entran | `APP_HOST=0.0.0.0`, la regla de firewall y que la red de Windows esté marcada como **Privada**. |

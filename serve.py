@@ -1,7 +1,7 @@
 """Servidor de producción para Windows (waitress).
 
-El instalador de Windows lo ejecuta con pythonw.exe (sin ventana) desde una
-tarea programada que arranca junto con la PC. En Docker se usa gunicorn.
+En Windows se ejecuta con pythonw.exe (sin ventana) desde una tarea programada
+que arranca junto con la PC (docs/instalacion-windows.md). En Docker se usa gunicorn.
 
     python serve.py
 """
