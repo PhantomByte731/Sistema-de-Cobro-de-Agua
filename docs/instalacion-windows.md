@@ -184,4 +184,5 @@ Desde las otras PCs se entra con `http://IP-DE-ESTA-PC:8000`. La IP se ve con `i
 | La página no abre | En PowerShell (dentro de `C:\CobroAgua`) corre `.venv\Scripts\python serve.py` para ver el error en pantalla. |
 | "Can't connect to MySQL" | Servicios de Windows (`services.msc`) → que **MySQL84** esté "En ejecución". |
 | "Access denied" | Que `DB_PASSWORD` en `.env` sea la de `agua_app`. |
+| "Una directiva de Control de aplicaciones bloqueó este archivo" | Es el Control Inteligente de Aplicaciones de Windows 11, que bloquea librerías de Python compiladas sin firma (ya se vio con `lxml`). Revisa en Seguridad de Windows → Historial de protección qué archivo fue. Este sistema no usa `lxml`; si el bloqueo es de otra librería, avísalo en un *issue* del repositorio. |
 | Otras PCs no entran | `APP_HOST=0.0.0.0`, la regla de firewall y que la red de Windows esté marcada como **Privada**. |
