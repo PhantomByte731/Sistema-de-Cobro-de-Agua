@@ -127,6 +127,35 @@ def write_value(cell, value, kind):
         cell.number_format = NUMBER_FORMATS[kind]
 
 
+FILTER_BUTTON = 4     # espacio que ocupa la flecha del filtro en el encabezado
+MAX_WIDTH = 60
+
+
+def column_widths(sheet):
+    """Ancho de cada columna segun su contenido mas largo, para que Excel no
+    muestre '#####' en fechas o montos ni corte los encabezados."""
+    totals = column_totals(sheet)
+    widths = []
+    for column in sheet.columns:
+        texts = [format_value(row.get(column.key), column.kind) for row in sheet.rows]
+        if column.key in totals:
+            texts.append(format_value(totals[column.key], column.kind))
+        content = max((len(t) for t in texts), default=0)
+        needed = max(column.width, round(content * 1.15) + 2, len(column.header) + FILTER_BUTTON)
+        widths.append(min(needed, MAX_WIDTH))
+    return widths
+
+
+def ensure_label_width(ws, info):
+    """Las etiquetas del bloque de datos van en A:B; si no caben se ensancha A."""
+    if not info:
+        return
+    longest = max(len(f"{label}:") for label, _ in info) + 2
+    a, b = ws.column_dimensions["A"], ws.column_dimensions["B"]
+    if a.width + b.width < longest:
+        a.width = longest - b.width
+
+
 def merged_line(ws, row, width, text, font, height=None):
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=width)
     cell = ws.cell(row=row, column=1, value=text)
@@ -153,9 +182,13 @@ def add_sheet(wb, doc, sheet):
         row += 1
     row += 1
 
+    # Bloque de datos: la etiqueta ocupa A:B y el valor de C al final, para que
+    # ninguno se corte aunque la primera columna de la tabla sea angosta.
     for label, value in sheet.info:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=2)
+        ws.merge_cells(start_row=row, start_column=3, end_row=row, end_column=width)
         ws.cell(row=row, column=1, value=f"{label}:").font = Font(bold=True)
-        write_value(ws.cell(row=row, column=2), value, "text")
+        write_value(ws.cell(row=row, column=3), value, "text")
         row += 1
     if sheet.info:
         row += 1
@@ -167,7 +200,9 @@ def add_sheet(wb, doc, sheet):
         cell.font = Font(bold=True, color="FFFFFF")
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         cell.border = GRID
-        ws.column_dimensions[get_column_letter(col)].width = column.width
+    for col, size in enumerate(column_widths(sheet), start=1):
+        ws.column_dimensions[get_column_letter(col)].width = size
+    ensure_label_width(ws, sheet.info)
     ws.row_dimensions[header_row].height = 30
 
     first_data = header_row + 1
