@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Inicio{% endblock %} · Cobro de Agua</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">💧 Cobro de Agua <span class="tag">datos de ejemplo</span></div>
+    {% if nav_items %}
+    <nav class="menu">
+      {% for endpoint, label in nav_items %}
+        <a href="{{ url_for(endpoint) }}"
+           class="{{ 'active' if request.endpoint and request.endpoint.split('.')[0] == endpoint.split('.')[0] }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    {% if g.user %}
+    <form class="session" method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span>{{ g.user.full_name }} <small>({{ g.user.role }})</small></span>
+      <button class="btn btn-link" type="submit">Salir</button>
+    </form>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} no-print">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,69 @@
+"""Sistema de cobro de agua potable: fabrica de la aplicacion Flask."""
+import os
+from decimal import Decimal
+
+from dotenv import load_dotenv
+from flask import Flask, g, render_template
+
+from . import db
+
+# Menu principal: (endpoint, etiqueta, rol requerido o None para todos).
+# Solo se muestran las entradas cuyo blueprint esta registrado y que el rol puede ver.
+NAV = [
+    ("main.dashboard", "Inicio", None),
+    ("customers.list_customers", "Padron", None),
+    ("readings.index", "Lecturas", None),
+    ("payments.index", "Pagos", None),
+    ("reports.debts", "Adeudos", None),
+    ("reports.monthly", "Reporte mensual", None),
+    ("admin.tariff", "Tarifa", "admin"),
+    ("admin.users", "Usuarios", "admin"),
+]
+
+
+def create_app(test_config=None):
+    load_dotenv()
+    app = Flask(__name__)
+    app.config.from_mapping(
+        SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me"),
+        DB_HOST=os.environ.get("DB_HOST", "localhost"),
+        DB_PORT=int(os.environ.get("DB_PORT", "3306")),
+        DB_NAME=os.environ.get("DB_NAME", "agua_db"),
+        DB_USER=os.environ.get("DB_USER", "agua_app"),
+        DB_PASSWORD=os.environ.get("DB_PASSWORD", ""),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+    )
+    if test_config:
+        app.config.update(test_config)
+
+    db.init_app(app)
+
+    app.add_template_filter(format_money, "money")
+
+    @app.context_processor
+    def inject_nav():
+        user = g.get("user")
+        items = []
+        if user:
+            for endpoint, label, role in NAV:
+                if endpoint in app.view_functions and role in (None, user["role"]):
+                    items.append((endpoint, label))
+        return {"nav_items": items}
+
+    @app.errorhandler(403)
+    def forbidden(_e):
+        return render_template("error.html", code=403,
+                               message="No tienes permiso para ver esta pagina."), 403
+
+    @app.errorhandler(404)
+    def not_found(_e):
+        return render_template("error.html", code=404,
+                               message="La pagina que buscas no existe."), 404
+
+    return app
+
+
+def format_money(value):
+    """Formatea una cantidad como moneda: 1234.5 -> $1,234.50"""
+    return f"${Decimal(value or 0):,.2f}"
