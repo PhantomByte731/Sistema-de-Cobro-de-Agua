@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Recibo {{ '%06d' % payment.id }}{% endblock %}
+{% block content %}
+<div class="actions no-print" style="justify-content:center;margin-bottom:1rem">
+  <button class="btn" type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+  <a class="btn btn-secondary" href="{{ url_for('customers.connection_detail', connection_id=payment.connection_id) }}">Ver toma</a>
+</div>
+
+<article class="card receipt">
+  <div class="receipt-head">
+    <div>
+      <h1 style="margin:0">Recibo de pago</h1>
+      <div class="muted">Servicio de agua potable · Comite de ejemplo</div>
+    </div>
+    <div style="text-align:right">
+      <div class="muted">Folio</div>
+      <div style="font-size:1.3rem;font-weight:700">{{ '%06d' % payment.id }}</div>
+    </div>
+  </div>
+
+  <dl>
+    <dt>Fecha</dt><dd>{{ payment.paid_at.strftime('%d/%m/%Y %H:%M') }}</dd>
+    <dt>Titular</dt><dd>{{ payment.full_name }}</dd>
+    <dt>Toma</dt><dd>{{ payment.connection_number }}</dd>
+    <dt>Medidor</dt><dd>{{ payment.meter_number }}</dd>
+    <dt>Recibio</dt><dd>{{ payment.cashier }}</dd>
+    {% if payment.notes %}<dt>Nota</dt><dd>{{ payment.notes }}</dd>{% endif %}
+    <dt>Saldo despues del pago</dt><dd>{{ balance_after | money }}</dd>
+  </dl>
+
+  <div class="total">Total pagado: <strong>{{ payment.amount | money }}</strong></div>
+
+  <div class="footer">
+    Documento generado por un sistema de demostracion con datos ficticios.
+  </div>
+</article>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Pagos{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Pagos</h1></div>
+
+<section class="card">
+  <h2>Cobrar</h2>
+  <form class="inline" method="get">
+    <label>Numero de toma o medidor
+      <input name="q" value="{{ search }}" placeholder="T-001 o MED-1001" required autofocus>
+    </label>
+    <button class="btn" type="submit">Buscar</button>
+  </form>
+</section>
+
+<section class="card table-wrap">
+  <h2>Ultimos pagos</h2>
+  <table>
+    <thead>
+      <tr><th>Folio</th><th>Fecha</th><th>Toma</th><th>Titular</th><th>Recibio</th><th class="num">Monto</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td>{{ '%06d' % p.id }}</td>
+        <td>{{ p.paid_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td>{{ p.connection_number }}</td>
+        <td>{{ p.full_name }}</td>
+        <td>{{ p.received_by }}</td>
+        <td class="num">{{ p.amount | money }}</td>
+        <td><a href="{{ url_for('payments.receipt', payment_id=p.id) }}">Recibo</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted">Aun no hay pagos.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

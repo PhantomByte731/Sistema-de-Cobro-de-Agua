@@ -6,6 +6,9 @@
     <span class="badge {{ 'badge-ok' if connection.status == 'activa' else 'badge-warn' }}">{{ connection.status }}</span>
   </h1>
   <div class="actions">
+    {% if connection.balance > 0 %}
+      <a class="btn" href="{{ url_for('payments.new_payment', connection_id=connection.id) }}">Registrar pago</a>
+    {% endif %}
     {% if connection.status == 'activa' %}
       <a class="btn" href="{{ url_for('readings.new_reading', connection_id=connection.id) }}">Capturar lectura</a>
     {% endif %}
@@ -80,7 +83,7 @@
     <tbody>
       {% for p in payments %}
       <tr>
-        <td>{{ '%06d' % p.id }}</td>
+        <td><a href="{{ url_for('payments.receipt', payment_id=p.id) }}">{{ '%06d' % p.id }}</a></td>
         <td>{{ p.paid_at.strftime('%d/%m/%Y %H:%M') }}</td>
         <td>{{ p.received_by }}</td>
         <td class="num">{{ p.amount | money }}</td>

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Registrar pago{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Registrar pago</h1>
+  <p>
+    <strong>Toma {{ connection.connection_number }}</strong> · {{ connection.full_name }}<br>
+    <span class="muted">Medidor {{ connection.meter_number }}</span>
+  </p>
+
+  <div class="stat {{ 'danger' if connection.balance > 0 else 'ok' }}">
+    <div class="label">Adeudo actual</div>
+    <div class="value">{{ connection.balance | money }}</div>
+  </div>
+
+  {% if pending %}
+  <table style="margin-top:1rem">
+    <thead><tr><th>Mes pendiente</th><th class="num">Pendiente</th></tr></thead>
+    <tbody>
+      {% for p in pending %}
+      <tr><td>{{ p.period }}</td><td class="num">{{ p.pending | money }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if connection.balance > 0 %}
+  <form class="stack" method="post" style="margin-top:1rem">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Monto a pagar
+      <input name="amount" type="number" min="0.01" max="{{ connection.balance }}" step="0.01"
+             value="{{ connection.balance }}" required>
+      <span class="hint">Se permite pago parcial. Se aplica primero al mes mas antiguo.</span>
+    </label>
+    <label>Nota <span class="hint">(opcional)</span>
+      <input name="notes" maxlength="200">
+    </label>
+    <div class="actions">
+      <button class="btn" type="submit">Registrar pago</button>
+      <a class="btn btn-secondary" href="{{ url_for('customers.connection_detail', connection_id=connection.id) }}">Cancelar</a>
+    </div>
+  </form>
+  {% else %}
+  <p class="alert alert-success" style="margin-top:1rem">Esta toma no tiene adeudo.</p>
+  {% endif %}
+</section>
+{% endblock %}
